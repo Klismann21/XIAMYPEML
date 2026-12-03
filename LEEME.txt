@@ -6,7 +6,7 @@ TECNOLOGÍAS DE IA USADAS
   3. API de inteligencia artificial: Gemini (Google) redacta en lenguaje simple la explicación para el dueño de la MYPE.
 
 USO RÁPIDO (sin instalar nada)
-  Abrir el enlace publicado del sistema (ver documento de entrega) o servir la carpeta web:
+  Abrir el sistema publicado en https://klismann21.github.io/XIAMYPEML/  o servir la carpeta web:
      cd web
      python -m http.server 8000      ->  abrir http://localhost:8000
   Para la explicación con IA, pegar una clave de API de Gemini en la pestaña C7 (se crea gratis en

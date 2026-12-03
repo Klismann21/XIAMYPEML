@@ -192,7 +192,8 @@ footer.pie { padding-block: 10px 24px; color: var(--muted); font-size: 12px; bor
 <footer class="pie">Modelos entrenados en Python (scikit-learn, XGBoost, SHAP, DiCE; semilla 42) y explicación en lenguaje simple con la API de Gemini con UCI Online Shoppers Purchasing Intention (12 330 sesiones) y Brazilian E-Commerce Public Dataset by Olist (99 441 pedidos). Los vendedores de Olist se usan como aproximación de MYPES; la validación con MYPES de Lima está pendiente.</footer>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="vendor/chart.umd.js"></script>
+<script src="datos.js"></script>
 <script src="asistente_gemini.js"></script>
 <script>
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -211,6 +212,7 @@ function tabla(cab, filas, opts = {}) {
 const graficos = {};
 function grafico(id, cfg) {
   const fn = typeof cfg === "function" ? cfg : () => cfg;
+  if (typeof Chart === "undefined") { const el = document.getElementById(id); if (el) el.parentElement.innerHTML = "<p class='nota'>No se pudo cargar la librería de gráficos.</p>"; return; }
   graficos[id]?.c.destroy();
   Chart.defaults.color = tok("--muted"); Chart.defaults.borderColor = tok("--line"); Chart.defaults.font.family = "Inter, system-ui, sans-serif";
   const c = new Chart(document.getElementById(id), Object.assign({ options: {} }, fn()));
@@ -363,7 +365,7 @@ function c2() {
 function c3() {
   const vs = D.mypes.vendedores;
   $("#sel-vendedor").innerHTML = vs.map((v, i) => `<option value="${i}">${esc(v.alias)} · ${esc(v.trimestre)}${v.marca ? " ★" : ""}</option>`).join("");
-  $("#sel-vendedor").onchange = () => { vendedor = vs[+$("#sel-vendedor").value]; guardar("ecomype-v", +$("#sel-vendedor").value); pintarVendedor(); };
+  $("#sel-vendedor").onchange = () => { vendedor = vs[+$("#sel-vendedor").value]; pintarVendedor(); };
   $("#sel-trim").onchange = pintarC3;
 }
 function historialDe(alias) { return D.mypes.historial.filter((h) => h.alias === alias).sort((a, b) => a.trimestre.localeCompare(b.trimestre)); }
@@ -394,7 +396,7 @@ function c4() {
     return `<label class="campo">${ETQ_SES[c]}<input id="s-${c}" type="number" step="any" min="0"></label>`;
   }).join("");
   $("#form-sesion").addEventListener("input", leerSesion);
-  let k = leer("ecomype-s", 0); $("#ses-otra").onclick = () => { k = (k + 1) % S.ejemplos.length; guardar("ecomype-s", k); cargarSesion(S.ejemplos[k]); };
+  let k = 0; $("#ses-otra").onclick = () => { k = (k + 1) % S.ejemplos.length; cargarSesion(S.ejemplos[k]); };
   cargarSesion(S.ejemplos[k % S.ejemplos.length]);
   const esc4 = [["sesiones", "S1", "Sesiones · S1: todas las variables (12 205 sesiones)"], ["sesiones", "S2", "Sesiones · S2: sin PageValues (predicción temprana)"], ["sesiones", "S3", "Sesiones · S3: temporal (feb–oct → nov–dic)"], ["mypes", "modelos", "Vendedores · rendimiento alto en t+1 (prueba 2018)"]];
   $("#sel-esc").innerHTML = esc4.map((e, i) => `<option value="${i}">${e[2]}</option>`).join("");
@@ -511,21 +513,33 @@ function c7() {
 
 /* ---------- arranque ---------- */
 function pestanas() {
-  const ir = (t) => { $$("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === t)); $$("section[data-panel]").forEach((s) => s.hidden = s.dataset.panel !== t); guardar("ecomype-tab", t);
+  const ir = (t) => { $$("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === t)); $$("section[data-panel]").forEach((s) => s.hidden = s.dataset.panel !== t); 
     Object.values(graficos).forEach((g) => g.c.resize()); };
   $$("nav.tabs button").forEach((b) => b.onclick = () => ir(b.dataset.tab));
-  ir(leer("ecomype-tab", "c1"));
+  ir("c1"); // la página siempre abre en C1 y se recorre en orden C1 → C7
+}
+function paso(modulo, fn) {
+  try { fn(); } catch (e) {
+    console.error(modulo, e);
+    const s = document.querySelector(`section[data-panel='${modulo}']`);
+    if (s) s.insertAdjacentHTML("afterbegin", `<p class="chip bad">Error en ${modulo.toUpperCase()}: ${esc(e.message)}</p>`);
+  }
 }
 (async function () {
-  try { D = await (await fetch("datos.json")).json(); } catch (e) { $("#cargando").textContent = "No se pudieron cargar los datos. Recarga la página."; return; }
+  ["ecomype-tab", "ecomype-v", "ecomype-s"].forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} }); // estado de versiones anteriores
+  try { D = window.DATOS || await (await fetch("datos.json")).json(); }
+  catch (e) { $("#cargando").textContent = "No se pudieron cargar los datos. Abre la página desde el enlace publicado o con un servidor local."; return; }
   $("#cargando").hidden = true;
   MS = crearArboles(D.sesiones.arboles, D.sesiones.base_score); MV = crearArboles(D.mypes.arboles, D.mypes.base_score);
   const conCF = new Set(D.mypes.contrafactuales.map((c) => c.id));
   D.mypes.vendedores.forEach((v) => { v.marca = conCF.has(v.vid); });
-  c1(); c2(); c3(); c4(); c5(); c6(); c7(); iniciarAsistente(() => contextoC7);
-  const vs = D.mypes.vendedores; let i = leer("ecomype-v", -1);
-  if (!(i >= 0 && i < vs.length)) { i = vs.findIndex((v) => conCF.has(v.vid) && D.mypes.contrafactuales.some((c) => c.id === v.vid && c.valido)); if (i < 0) i = 0; }
-  $("#sel-vendedor").value = i; vendedor = vs[i]; pintarVendedor(); pestanas();
+  paso("c1", c1); paso("c2", c2); paso("c3", c3); paso("c4", c4); paso("c5", c5); paso("c6", c6); paso("c7", c7);
+  paso("c7", () => iniciarAsistente(() => contextoC7));
+  // vendedor inicial: el primero que tiene contrafactual DiCE válido, para que C3 a C7 muestren un caso completo
+  const vs = D.mypes.vendedores;
+  let i = vs.findIndex((v) => conCF.has(v.vid) && D.mypes.contrafactuales.some((c) => c.id === v.vid && c.valido)); if (i < 0) i = 0;
+  $("#sel-vendedor").value = i; vendedor = vs[i];
+  paso("c3", pintarVendedor); pestanas();
 })();
 </script>
 </body>

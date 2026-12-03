@@ -101,4 +101,6 @@ if __name__ == "__main__":
     datos = {"sesiones": escenario1(), "mypes": escenario2()}
     s = json.dumps(datos, ensure_ascii=False, separators=(",", ":"), default=lambda o: r(o))
     (WEB / "datos.json").write_text(s)
+    # la misma información como script: así la página funciona también si se abre index.html con doble clic
+    (WEB / "datos.js").write_text("window.DATOS = " + s + ";\n")
     print("datos.json", round(len(s) / 1e6, 2), "MB")

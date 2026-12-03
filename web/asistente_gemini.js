@@ -34,10 +34,12 @@ async function listarModelos(clave) {
     .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
     .map((m) => m.name.replace("models/", ""))
     .filter((n) => n.includes("flash") && !/(tts|live|image|audio|embed|exp|think)/.test(n));
-  // orden: estables con versión (la más reciente primero), luego alias "latest" y al final las versiones preview
+  // orden: primero los "lite" (suelen tener más cuota gratuita), luego los estables por versión (la más
+  // reciente primero), luego los alias "latest" y al final las versiones preview
   const version = (n) => parseFloat((n.match(/(\d+(?:\.\d+)?)/) || [0, -1])[1]);
   const grupo = (n) => n.includes("preview") ? 2 : version(n) < 0 ? 1 : 0;
-  aptos.sort((a, b) => grupo(a) - grupo(b) || version(b) - version(a) || a.localeCompare(b));
+  const lite = (n) => (n.includes("lite") ? 0 : 1);
+  aptos.sort((a, b) => grupo(a) - grupo(b) || lite(a) - lite(b) || version(b) - version(a) || a.localeCompare(b));
   if (!aptos.length) throw new Error("La clave no tiene acceso a ningún modelo Gemini Flash.");
   return aptos;
 }
@@ -75,7 +77,7 @@ async function pedirExplicacion(clave, modelo, prompt) {
 async function mensajeError(r) {
   let d = ""; try { d = (await r.json()).error?.message || ""; } catch (e) {}
   if (r.status === 400 || r.status === 403) return `Clave de API no válida o sin permiso (${r.status}). ${d}`;
-  if (r.status === 429) return `Se alcanzó el límite gratuito de solicitudes. Espera un minuto y vuelve a intentar. (${d.slice(0, 220)})`;
+  if (r.status === 429) return `Ningún modelo tuvo cuota gratuita disponible. Espera un minuto y vuelve a intentar. Mensaje de Google: ${d.slice(0, 300)}`;
   return `Error ${r.status} de la API de Gemini. ${d}`;
 }
 
@@ -108,12 +110,13 @@ function iniciarAsistente(obtenerContexto) {
       const prompt = armarPrompt(obtenerContexto());
       // probar primero el modelo que ya funcionó; si uno no tiene cuota (429) o no existe (404), pasar al siguiente
       const orden = modelo ? [modelo, ...modelos.filter((m) => m !== modelo)] : modelos;
-      let texto = null, ultimo = null;
-      for (const m of orden.slice(0, 6)) {
+      let texto = null, ultimo = null; const probados = [];
+      for (const m of orden.slice(0, 12)) {
+        salida.innerHTML = `<p class='nota'>Consultando a Gemini (${m})…</p>`;
         try { texto = await pedirExplicacion(clave, m, prompt); modelo = m; break; }
-        catch (err) { ultimo = err; if (err.estado !== 429 && err.estado !== 404) throw err; }
+        catch (err) { ultimo = err; probados.push(m); if (err.estado !== 429 && err.estado !== 404) throw err; }
       }
-      if (texto === null) throw ultimo;
+      if (texto === null) throw new Error(`${ultimo.message} Modelos probados: ${probados.join(", ")}.`);
       salida.innerHTML = aHTML(texto) + `<p class="nota">Redactado por ${modelo} a partir de los resultados de XGBoost, SHAP y DiCE.</p>`;
     } catch (err) {
       salida.innerHTML = `<p class="nota" style="color:var(--bad)">${String(err.message).replace(/</g, "&lt;")}</p>`;

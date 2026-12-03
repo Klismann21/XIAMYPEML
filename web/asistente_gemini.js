@@ -91,7 +91,7 @@ async function mensajeError(r) {
 // Markdown mínimo -> HTML seguro (negritas y listas), escapando todo lo demás.
 function aHTML(t) {
   const e = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const neg = (s) => e(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const neg = (s) => e(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, "$1<i>$2</i>");
   let html = "", lista = false;
   for (const linea of t.split("\n")) {
     const l = linea.trim(), item = l.match(/^([-*•]|\d+[.)])\s+(.*)$/);

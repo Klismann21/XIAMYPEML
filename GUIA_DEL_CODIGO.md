@@ -48,6 +48,10 @@ Dibuja las figuras 10 a 13 del artículo a partir de los JSON de resultados.
 ## Carpeta `web` (lo que usa el dueño de la MYPE)
 
 ### `index.html` (una pestaña por componente)
+La interfaz usa **Bootstrap 5.3** (tarjetas, formularios, tablas, insignias, avisos y tema claro u oscuro), **Bootstrap Icons** y **Chart.js** para los gráficos. Las tres librerías están en `web/vendor`, así que la página funciona sin internet (salvo la llamada a Gemini).
+* **Navegación.** Un menú lateral ordena los módulos de C1 a C7 (en el celular se vuelve una fila deslizable). `ir` muestra solo el módulo elegido, actualiza el indicador "Paso n de 7" y redimensiona los gráficos. Cada módulo termina con botones para ir al anterior o al siguiente. La página siempre abre en C1.
+* **Vendedor en análisis.** De C3 a C7 aparece una barra con el vendedor elegido. Las flechas saltan al vendedor anterior o siguiente que tiene contrafactual DiCE (marcado con ★).
+* **Piezas de interfaz.** `chip`, `kpi`, `barra`, `alerta` y `tabla` generan el HTML de Bootstrap que usan todos los módulos.
 * **`crearArboles`** recorre los árboles de XGBoost para dar la probabilidad (`prob`) y calcula TreeSHAP exacto (`shap`) en JavaScript. La suma de las contribuciones da el log-odds (exactitud aditiva).
 * **C1.** `validarFilas` revisa el CSV que sube la MYPE (columnas, duplicados, faltantes y rangos) y puntúa cada sesión con el modelo. Desde C1 se descargan `plantilla_sesiones.csv` (las 17 columnas vacías, para la Capa 2) y `ejemplo_sesiones.csv` (204 sesiones de prueba de UCI con 4 filas erróneas a propósito para ver la validación).
 * **C2.** Muestra el informe de limpieza que viene de Python.
@@ -59,7 +63,7 @@ Dibuja las figuras 10 a 13 del artículo a partir de los JSON de resultados.
 
 ### `asistente_gemini.js` (API de IA generativa)
 1. `INSTRUCCIONES` es el rol y las reglas que se le dan a Gemini. Debe escribir en lenguaje simple, en tres partes, y usar solo los números recibidos.
-2. `elegirModelo` pide la lista de modelos disponibles para la clave y elige un Gemini Flash estable, porque los nombres cambian con el tiempo.
+2. `listarModelos` pide la lista de modelos disponibles para la clave y los ordena (primero los Flash Lite). Si uno no tiene cuota o está saturado, se prueba el siguiente.
 3. `armarPrompt` convierte los resultados del modelo en texto.
 4. `pedirExplicacion` llama al método `generateContent` de la API con la clave en la cabecera `x-goog-api-key`.
 5. `aHTML` muestra la respuesta de forma segura (escapa cualquier código).

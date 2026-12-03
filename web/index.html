@@ -1,197 +1,352 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-bs-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XAI-EcoMYPE</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<script>
+  // tema claro u oscuro antes de pintar (evita el parpadeo); se recuerda la elección del usuario
+  (function () { let t = null; try { t = localStorage.getItem("ecomype-tema"); } catch (e) {}
+    document.documentElement.setAttribute("data-bs-theme", t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); })();
+</script>
+<link rel="stylesheet" href="vendor/bootstrap.min.css">
+<link rel="stylesheet" href="vendor/bootstrap-icons.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Mesa de trabajo de un analista: barra de módulos C1–C7 arriba, un panel por módulo, el vendedor elegido viaja entre C3 y C7 */
-:root {
-  --bg: #f4f6f3; --panel: #ffffff; --fg: #15241f; --muted: #5b6b64; --line: #d9e0dc;
-  --accent: #0e7c66; --accent-soft: #dff2ec; --warm: #b4531b; --warm-soft: #fbeadf;
-  --ok: #1d7a46; --bad: #b42318; --warn: #a15c07;
-  --c1: #0e7c66; --c2: #b4531b; --c3: #3d5a98; --c4: #8a6d1f;
-  --f-disp: "Archivo", "Segoe UI", system-ui, sans-serif; --f-body: "Inter", "Segoe UI", system-ui, sans-serif; --f-mono: "JetBrains Mono", Consolas, monospace;
+/* ---------- identidad visual sobre Bootstrap 5.3 ---------- */
+:root, [data-bs-theme="light"] {
+  --marca: #0e7c66; --marca-rgb: 14, 124, 102; --marca-suave: #e2f3ee; --marca-texto: #ffffff; --fondo: #f3f6f5;
+  --c1: #0e7c66; --c2: #c2571a; --c3: #3d5a98; --c4: #8a6d1f; --accent: #0e7c66; --warm: #c2571a; --line: #d5dcd9; --muted: #5f6d68;
+  --bs-primary: var(--marca); --bs-primary-rgb: var(--marca-rgb);
+  --bs-primary-bg-subtle: #d4eee6; --bs-primary-border-subtle: #9fd6c6; --bs-primary-text-emphasis: #08493c;
+  --bs-link-color: var(--marca); --bs-link-color-rgb: var(--marca-rgb); --bs-link-hover-color: #0a5a4a; --bs-link-hover-color-rgb: 10, 90, 74;
+  --bs-font-sans-serif: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bs-font-monospace: "JetBrains Mono", SFMono-Regular, Consolas, monospace;
+  --bs-border-radius: .55rem; --bs-border-radius-lg: .8rem;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0f1714; --panel: #16211d; --fg: #e3ece8; --muted: #93a69e; --line: #2a3a34;
-  --accent: #3fc0a0; --accent-soft: #173a31; --warm: #ee8f55; --warm-soft: #3a2518;
-  --ok: #4cc283; --bad: #f2776c; --warn: #e5a54a; --c1: #3fc0a0; --c2: #ee8f55; --c3: #8ea8e8; --c4: #d9b85b; color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #0f1714; --panel: #16211d; --fg: #e3ece8; --muted: #93a69e; --line: #2a3a34;
-  --accent: #3fc0a0; --accent-soft: #173a31; --warm: #ee8f55; --warm-soft: #3a2518;
-  --ok: #4cc283; --bad: #f2776c; --warn: #e5a54a; --c1: #3fc0a0; --c2: #ee8f55; --c3: #8ea8e8; --c4: #d9b85b; color-scheme: dark }
-* { box-sizing: border-box }
-body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--f-body); }
-.envoltura { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1280px; margin: 0 auto; }
-header.app { padding-block: 18px 0; display: grid; gap: 12px }
-.marca { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px }
-h1 { font: 800 24px/1.1 var(--f-disp); margin: 0; letter-spacing: -.01em }
-h1 span { color: var(--accent) }
-.sub { color: var(--muted); font-size: 13px }
-nav.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: thin }
-nav.tabs button { font: 600 13px var(--f-body); color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 9px 12px; cursor: pointer; white-space: nowrap }
-nav.tabs button b { font: 600 11px var(--f-mono); color: var(--accent); margin-right: 6px }
-nav.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent) }
-nav.tabs button:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
-main { padding-block: 18px 28px; display: grid; gap: 16px }
-.panel { display: grid; gap: 16px }
-.intro { color: var(--muted); max-width: 78ch; margin: 0 }
-h2 { font: 700 15px/1.3 var(--f-disp); margin: 0 0 10px; text-wrap: balance }
-h3 { font: 600 13.5px var(--f-body); margin: 0 0 6px }
-.caja { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0 }
-.rej { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) }
-.rej2 { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
-.lat { display: grid; gap: 16px; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr) }
-@media (max-width: 860px) { .rej2, .lat { grid-template-columns: minmax(0, 1fr) } }
-.kpis { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) }
-.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; background: var(--panel) }
-.kpi .e { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em }
-.kpi .v { font: 600 20px var(--f-mono); font-variant-numeric: tabular-nums }
-.kpi .r { font-size: 12px; color: var(--muted) }
-.kpi.bien { border-left: 4px solid var(--ok) } .kpi.mal { border-left: 4px solid var(--bad) }
-.chip { display: inline-block; font: 600 12px var(--f-body); padding: 2px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent) }
-.chip.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad) }
-.chip.warm { background: var(--warm-soft); color: var(--warm) }
-.desplazable { overflow-x: auto }
-table { border-collapse: collapse; width: 100%; font-size: 13px }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top }
-th { font-weight: 600; color: var(--muted); font-size: 12px }
-td.n, th.n { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap }
-tr.mejor td { background: var(--accent-soft) }
-.form { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) }
-label.campo { display: grid; gap: 3px; font-size: 12px; color: var(--muted) }
-input, select { font: 13px var(--f-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; min-width: 0 }
-.botones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
-button.b, a.b { display: inline-block; text-decoration: none; font: 600 13px var(--f-body); border: 1px solid var(--accent); background: var(--accent); color: var(--panel); border-radius: 7px; padding: 7px 13px; cursor: pointer }
-button.b.sec, a.b.sec { background: none; color: var(--accent) }
-.grafico { position: relative; height: 280px } .grafico.bajo { height: 220px }
-.prob { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap }
-.prob .v { font: 800 40px var(--f-disp); font-variant-numeric: tabular-nums }
-.barra { height: 10px; border-radius: 6px; background: var(--line); position: relative; overflow: hidden; margin-top: 6px }
-.barra i { position: absolute; inset: 0 auto 0 0; background: var(--accent) }
-.barra u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--fg) }
-.nota { font-size: 12.5px; color: var(--muted); margin: 0 }
-.lista { margin: 0; padding-left: 18px; display: grid; gap: 4px }
-.mono { font-family: var(--f-mono) }
-.slider { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 2px 10px; align-items: center; font-size: 12.5px }
-.slider input[type=range] { padding: 0; accent-color: var(--accent) }
-.slider output { font: 600 12.5px var(--f-mono); text-align: right }
-footer.pie { padding-block: 10px 24px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line) }
-.drop { border: 2px dashed var(--line); border-radius: 10px; padding: 16px; text-align: center; color: var(--muted) }
-.drop.sobre { border-color: var(--accent); background: var(--accent-soft) }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
+[data-bs-theme="dark"] {
+  --marca: #3fc0a0; --marca-rgb: 63, 192, 160; --marca-suave: #17352d; --marca-texto: #08201a; --fondo: #0c1210;
+  --c1: #3fc0a0; --c2: #ee8f55; --c3: #8ea8e8; --c4: #d9b85b; --accent: #3fc0a0; --warm: #ee8f55; --line: #33423d; --muted: #9fb0aa;
+  --bs-body-bg: #131b18; --bs-body-bg-rgb: 19, 27, 24; --bs-tertiary-bg: #1a2420; --bs-tertiary-bg-rgb: 26, 36, 32;
+  --bs-secondary-bg: #202c27; --bs-border-color: #2b3a34; --bs-border-color-translucent: rgba(255, 255, 255, .09);
+  --bs-primary: var(--marca); --bs-primary-rgb: var(--marca-rgb);
+  --bs-primary-bg-subtle: #123029; --bs-primary-border-subtle: #1f5a4b; --bs-primary-text-emphasis: #8fe0cb;
+  --bs-link-color: var(--marca); --bs-link-color-rgb: var(--marca-rgb); --bs-link-hover-color: #7fd9c2; --bs-link-hover-color-rgb: 127, 217, 194;
+}
+body { background: var(--fondo); font-size: .92rem; }
+/* las pestañas: solo se ve el módulo activo */
+section[data-panel][hidden], [hidden] { display: none !important; }
+
+.btn-primary { --bs-btn-bg: var(--marca); --bs-btn-border-color: var(--marca); --bs-btn-color: var(--marca-texto);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--marca) 86%, #000); --bs-btn-hover-border-color: color-mix(in srgb, var(--marca) 86%, #000); --bs-btn-hover-color: var(--marca-texto);
+  --bs-btn-active-bg: color-mix(in srgb, var(--marca) 78%, #000); --bs-btn-active-border-color: color-mix(in srgb, var(--marca) 78%, #000); --bs-btn-active-color: var(--marca-texto);
+  --bs-btn-disabled-bg: var(--marca); --bs-btn-disabled-border-color: var(--marca); --bs-btn-disabled-color: var(--marca-texto); --bs-btn-focus-shadow-rgb: var(--marca-rgb); }
+.btn-outline-primary { --bs-btn-color: var(--marca); --bs-btn-border-color: var(--marca); --bs-btn-hover-bg: var(--marca); --bs-btn-hover-border-color: var(--marca);
+  --bs-btn-hover-color: var(--marca-texto); --bs-btn-active-bg: var(--marca); --bs-btn-active-border-color: var(--marca); --bs-btn-active-color: var(--marca-texto); --bs-btn-focus-shadow-rgb: var(--marca-rgb); }
+.form-control:focus, .form-select:focus { border-color: var(--marca); box-shadow: 0 0 0 .2rem rgba(var(--marca-rgb), .22); }
+.form-range::-webkit-slider-thumb { background: var(--marca); } .form-range::-moz-range-thumb { background: var(--marca); }
+.form-range:focus::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--bs-body-bg), 0 0 0 .25rem rgba(var(--marca-rgb), .3); }
+.progress-bar { background-color: var(--marca); }
+.text-marca { color: var(--marca) !important; }
+
+/* barra superior */
+.navbar.app { backdrop-filter: saturate(180%) blur(8px); background: rgba(var(--bs-body-bg-rgb), .88) !important; }
+.logo { width: 2.2rem; height: 2.2rem; border-radius: .6rem; display: grid; place-items: center; background: var(--marca); color: var(--marca-texto); font-size: 1.15rem; }
+.marca-txt { font-weight: 800; letter-spacing: -.01em; font-size: 1.12rem; } .marca-txt span { color: var(--marca); }
+
+/* menú lateral de pasos C1 → C7 */
+.lateral { position: sticky; top: 57px; z-index: 1010; background: var(--fondo); }
+@media (min-width: 992px) { .lateral { top: 73px; height: calc(100vh - 73px); overflow-y: auto; padding-bottom: 1rem; } }
+.pasos { counter-reset: paso; }
+.paso-btn { display: flex; gap: .7rem; align-items: center; width: 100%; text-align: left; border: 0; background: none; padding: .55rem .7rem;
+  border-radius: .65rem; color: var(--bs-body-color); white-space: nowrap; transition: background-color .15s; }
+.paso-btn:hover { background: var(--bs-tertiary-bg); }
+.paso-btn:focus-visible { outline: 2px solid var(--marca); outline-offset: 1px; }
+.paso-btn .num { flex: none; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; font: 600 .74rem var(--bs-font-monospace);
+  border: 1.5px solid var(--bs-border-color); color: var(--bs-secondary-color); background: var(--bs-body-bg); transition: all .15s; }
+.paso-btn .t { font-weight: 600; line-height: 1.2; } .paso-btn .d { font-size: .76rem; color: var(--bs-secondary-color); }
+.paso-btn.visto .num { border-color: var(--marca); color: var(--marca); }
+.paso-btn[aria-selected="true"] { background: var(--marca-suave); }
+.paso-btn[aria-selected="true"] .num { background: var(--marca); border-color: var(--marca); color: var(--marca-texto); }
+@media (min-width: 992px) { .paso-btn { white-space: normal; } .pasos li + li { position: relative; }
+  .pasos li + li::before { content: ""; position: absolute; left: 1.75rem; top: -.35rem; height: .7rem; border-left: 1.5px dashed var(--bs-border-color); } }
+@media (max-width: 991.98px) { .pasos { scrollbar-width: none; } .pasos::-webkit-scrollbar { display: none; } .paso-btn { padding: .4rem .6rem; } .paso-btn .num { width: 1.8rem; height: 1.8rem; } }
+
+/* contenido */
+.cab-modulo .ico-grande { width: 3.1rem; height: 3.1rem; border-radius: .8rem; display: grid; place-items: center; font-size: 1.45rem; background: var(--marca-suave); color: var(--marca); flex: none; }
+.cab-modulo .etq { font: 600 .74rem var(--bs-font-monospace); color: var(--marca); letter-spacing: .05em; text-transform: uppercase; }
+.cab-modulo h1 { font-weight: 800; letter-spacing: -.015em; }
+.cab-modulo .lead { font-size: 1rem; color: var(--bs-secondary-color); max-width: 85ch; }
+.card { --bs-card-border-color: var(--bs-border-color-translucent); --bs-card-cap-bg: transparent; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 2px 10px rgba(0, 0, 0, .03); }
+.card-header { padding: .8rem 1rem; display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+.card-header h2 { font-size: .95rem; font-weight: 700; margin: 0; }
+.card-header > .bi { color: var(--marca); font-size: 1.05rem; }
+.ico { width: 2.3rem; height: 2.3rem; border-radius: .6rem; display: grid; place-items: center; background: var(--marca-suave); color: var(--marca); flex: none; font-size: 1.1rem; }
+.kpis { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); }
+.kpi { background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .6rem; padding: .6rem .8rem; min-width: 0; }
+.kpi.bien { border-left: 4px solid var(--bs-success); } .kpi.mal { border-left: 4px solid var(--bs-danger); } .kpi.aviso { border-left: 4px solid var(--bs-warning); }
+.kpi-e { font-size: .7rem; text-transform: uppercase; letter-spacing: .045em; color: var(--bs-secondary-color); font-weight: 600; }
+.kpi-v { font: 600 1.28rem var(--bs-font-monospace); font-variant-numeric: tabular-nums; line-height: 1.35; }
+.kpi-r { font-size: .76rem; color: var(--bs-secondary-color); }
+.prob { display: flex; align-items: center; gap: .5rem .75rem; flex-wrap: wrap; }
+.prob-v { font-size: 2.5rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.barra-prob { position: relative; margin-top: .9rem; }
+.barra-prob .progress { height: .7rem; }
+.barra-prob .umbral { position: absolute; top: -5px; bottom: -5px; width: 3px; border-radius: 2px; background: var(--bs-emphasis-color); transform: translateX(-1px); }
+.escala { display: flex; justify-content: space-between; font-size: .7rem; color: var(--bs-secondary-color); margin-top: .25rem; }
+.nota { font-size: .82rem; color: var(--bs-secondary-color); margin: 0; }
+.lista { margin: 0; padding-left: 1.1rem; display: grid; gap: .3rem; }
+.grafico { position: relative; height: 290px; } .grafico.bajo { height: 230px; }
+.table { --bs-table-bg: transparent; font-size: .85rem; margin-bottom: 0; }
+.table thead th { font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); font-weight: 600; white-space: nowrap; }
+td.n, th.n { text-align: right; font-family: var(--bs-font-monospace); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.drop { border: 2px dashed var(--bs-border-color); border-radius: .8rem; padding: 1.4rem 1rem; text-align: center; background: var(--bs-tertiary-bg); transition: all .15s; }
+.drop.sobre { border-color: var(--marca); background: var(--marca-suave); }
+.drop .bi-cloud-arrow-up { font-size: 2.2rem; color: var(--marca); }
+.slider + .slider { margin-top: .9rem; }
+.slider output { font: 600 .85rem var(--bs-font-monospace); color: var(--marca); }
+.ctx { border-left: 4px solid var(--marca) !important; }
+.ia-salida:empty { display: none; }
+.ia-salida { background: var(--bs-tertiary-bg); border-radius: .7rem; padding: 1rem 1.1rem; border-left: 4px solid var(--marca); }
+.ia-salida p { margin-bottom: .5rem; }
+.factor { display: flex; gap: .6rem; align-items: flex-start; }
+.factor .bi { font-size: 1.1rem; margin-top: .05rem; }
+footer.pie { color: var(--bs-secondary-color); font-size: .78rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
 
-<div class="envoltura">
-<header class="app">
-  <div class="marca"><h1>XAI-<span>EcoMYPE</span></h1><span class="sub">Prototipo de apoyo a la decisión para MYPES que venden en línea · UNMSM-FISI · Inteligencia Artificial 2026</span></div>
-  <nav class="tabs" aria-label="Módulos">
-    <button data-tab="c1"><b>C1</b>Adquisición</button><button data-tab="c2"><b>C2</b>Preprocesamiento</button>
-    <button data-tab="c3"><b>C3</b>Rendimiento</button><button data-tab="c4"><b>C4</b>Predicción</button>
-    <button data-tab="c5"><b>C5</b>Explicación</button><button data-tab="c6"><b>C6</b>Recomendación</button>
-    <button data-tab="c7"><b>C7</b>Tablero</button>
+<nav class="navbar app sticky-top border-bottom py-2">
+  <div class="container-xxl px-3 px-lg-4 gap-2">
+    <a class="navbar-brand d-flex align-items-center gap-2 me-auto" href="#" data-ir="c1">
+      <span class="logo"><i class="bi bi-shop"></i></span>
+      <span class="d-flex flex-column lh-sm"><span class="marca-txt">XAI-<span>EcoMYPE</span></span>
+        <span class="small text-body-secondary d-none d-md-inline" style="font-size:.74rem">Apoyo a la decisión explicable para MYPES que venden en línea</span></span>
+    </a>
+    <div class="d-none d-sm-flex align-items-center gap-2 small text-body-secondary me-2">
+      <span id="paso-actual" class="text-nowrap">Paso 1 de 7</span>
+      <div class="progress" style="width:110px;height:6px" role="progressbar" aria-label="Avance por los módulos"><div id="paso-barra" class="progress-bar" style="width:14.3%"></div></div>
+    </div>
+    <button class="btn btn-sm btn-outline-secondary" id="tema" type="button" title="Cambiar tema claro u oscuro" aria-label="Cambiar tema claro u oscuro"><i class="bi bi-moon-stars"></i></button>
+  </div>
+</nav>
+
+<div class="container-xxl px-3 px-lg-4">
+<div class="row g-0 g-lg-4">
+
+<aside class="col-lg-3 col-xxl-2 lateral pt-2 pt-lg-4">
+  <nav class="tabs" aria-label="Módulos del sistema">
+    <ul class="pasos list-unstyled d-flex flex-lg-column gap-1 overflow-auto mb-0 pb-2 pb-lg-0" role="tablist">
+      <li><button class="paso-btn" role="tab" data-tab="c1" aria-controls="panel-c1"><span class="num">C1</span><span><span class="t d-block">Adquisición</span><span class="d d-none d-lg-block">Datos abiertos y carga de CSV</span></span></button></li>
+      <li><button class="paso-btn" role="tab" data-tab="c2" aria-controls="panel-c2"><span class="num">C2</span><span><span class="t d-block">Preprocesamiento</span><span class="d d-none d-lg-block">Limpieza e integración</span></span></button></li>
+      <li><button class="paso-btn" role="tab" data-tab="c3" aria-controls="panel-c3"><span class="num">C3</span><span><span class="t d-block">Rendimiento</span><span class="d d-none d-lg-block">KPIs e índice de 0 a 100</span></span></button></li>
+      <li><button class="paso-btn" role="tab" data-tab="c4" aria-controls="panel-c4"><span class="num">C4</span><span><span class="t d-block">Predicción</span><span class="d d-none d-lg-block">XGBoost calculado en vivo</span></span></button></li>
+      <li><button class="paso-btn" role="tab" data-tab="c5" aria-controls="panel-c5"><span class="num">C5</span><span><span class="t d-block">Explicación</span><span class="d d-none d-lg-block">SHAP local y global</span></span></button></li>
+      <li><button class="paso-btn" role="tab" data-tab="c6" aria-controls="panel-c6"><span class="num">C6</span><span><span class="t d-block">Recomendación</span><span class="d d-none d-lg-block">Contrafactuales DiCE y simulador</span></span></button></li>
+      <li><button class="paso-btn" role="tab" data-tab="c7" aria-controls="panel-c7"><span class="num">C7</span><span><span class="t d-block">Tablero</span><span class="d d-none d-lg-block">Decisión, seguimiento e IA</span></span></button></li>
+    </ul>
   </nav>
-</header>
-
-<main>
-  <p id="cargando" class="nota">Cargando modelos y datos…</p>
-
-  <section data-panel="c1" class="panel" hidden>
-    <p class="intro">C1 reúne los datos en dos capas. La capa 1 son datos abiertos para desarrollar y validar el modelo; la capa 2 son las exportaciones de una MYPE, que se cargan aquí y se procesan en el navegador sin salir del equipo.</p>
-    <div class="rej" id="c1-fuentes"></div>
-    <div class="caja">
-      <h2>Capa 2: cargar sesiones de una tienda (CSV)</h2>
-      <div class="drop" id="drop"><p>Arrastra un CSV con las columnas de sesión (formato UCI Online Shoppers) o elige el archivo.</p>
-        <div class="botones" style="justify-content:center"><input type="file" id="archivo" accept=".csv,text/csv" style="max-width:300px"><button class="b sec" id="usar-ejemplo">Usar 200 sesiones de ejemplo</button></div></div>
-      <div class="botones" style="margin-top:10px"><a class="b sec" href="plantilla_sesiones.csv" download>Descargar plantilla CSV</a><a class="b sec" href="ejemplo_sesiones.csv" download>Descargar CSV de ejemplo</a></div>
-      <p class="nota" style="margin-top:6px">La plantilla trae las 17 columnas que debe exportar la MYPE (Revenue es opcional y sirve para comparar con la compra real). El ejemplo tiene 204 sesiones de prueba del conjunto UCI, no de una MYPE limeña, e incluye 4 filas con errores a propósito (2 duplicadas, 1 con faltante y 1 fuera de rango) para ver cómo las descarta la validación.</p>
-      <details style="margin-top:8px"><summary class="nota" style="cursor:pointer">Qué significa cada columna</summary><div class="desplazable" style="margin-top:8px" id="c1-diccionario"></div></details>
-      <div id="c1-validacion" style="margin-top:12px"></div>
+  <div class="card mt-4 d-none d-lg-block">
+    <div class="card-body p-3">
+      <div class="small fw-semibold mb-2"><i class="bi bi-cpu me-1 text-marca"></i>Tecnologías de IA</div>
+      <div class="d-flex flex-wrap gap-1">
+        <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle">ML · XGBoost</span>
+        <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle">XAI · SHAP</span>
+        <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle">XAI · DiCE</span>
+        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">API · Gemini</span>
+      </div>
+      <p class="nota mt-2" style="font-size:.74rem">Los modelos se entrenaron en Python y aquí se ejecutan en el navegador.</p>
     </div>
-  </section>
+  </div>
+</aside>
 
-  <section data-panel="c2" class="panel" hidden>
-    <p class="intro">C2 limpia e integra los datos antes de entrenar. Aquí se ve qué se encontró y qué se hizo en cada fuente.</p>
-    <div class="rej2">
-      <div class="caja"><h2>Sesiones (UCI): revisión y limpieza</h2><div id="c2-uci" class="desplazable"></div></div>
-      <div class="caja"><h2>Pedidos y vendedores (Olist): integración y limpieza</h2><div id="c2-olist" class="desplazable"></div></div>
-    </div>
-    <div class="rej2">
-      <div class="caja"><h2>Transformaciones aplicadas</h2><ol class="lista" id="c2-pasos"></ol></div>
-      <div class="caja"><h2>Desbalance de clases y partición</h2><div class="grafico bajo"><canvas id="g-balance"></canvas></div></div>
-    </div>
-  </section>
+<main class="col-lg-9 col-xxl-10 py-3 py-lg-4">
+  <div id="cargando" class="text-center py-5"><div class="spinner-border text-primary" role="status"></div><p class="mt-3 text-body-secondary">Cargando modelos y datos…</p></div>
 
-  <section data-panel="c3" class="panel" hidden>
-    <p class="intro">C3 mide el rendimiento de cada vendedor por trimestre con seis KPIs, los combina en un índice de 0 a 100 (promedio de percentiles dentro del trimestre) y marca el rendimiento como alto cuando el índice alcanza la mediana de su grupo.</p>
-    <div class="caja botones"><label class="campo" style="min-width:220px">Vendedor (MYPE)<select id="sel-vendedor"></select></label><label class="campo" style="min-width:140px">Trimestre<select id="sel-trim"></select></label><span id="c3-etq"></span></div>
-    <div class="kpis" id="c3-kpis"></div>
-    <div class="rej2">
-      <div class="caja"><h2>Índice de rendimiento del vendedor por trimestre</h2><div class="grafico bajo"><canvas id="g-trayectoria"></canvas></div></div>
-      <div class="caja"><h2>Posición frente a los vendedores del mismo trimestre</h2><div class="grafico bajo"><canvas id="g-dist"></canvas></div></div>
+  <!-- vendedor en análisis: se comparte entre C3 y C7 -->
+  <div id="ctx-vendedor" class="card ctx mb-4" hidden>
+    <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
+      <i class="bi bi-shop-window fs-5 text-marca"></i>
+      <label for="sel-vendedor" class="small fw-semibold text-nowrap">Vendedor en análisis</label>
+      <div class="input-group input-group-sm" style="max-width:340px">
+        <button class="btn btn-outline-secondary" id="ven-ant" type="button" title="Vendedor anterior con contrafactual" aria-label="Vendedor anterior con contrafactual"><i class="bi bi-chevron-left"></i></button>
+        <select id="sel-vendedor" class="form-select" title="★ = vendedor con contrafactual DiCE"></select>
+        <button class="btn btn-outline-secondary" id="ven-sig" type="button" title="Siguiente vendedor con contrafactual" aria-label="Siguiente vendedor con contrafactual"><i class="bi bi-chevron-right"></i></button>
+      </div>
+      <span id="ctx-resumen" class="small d-flex flex-wrap align-items-center gap-2"></span>
+      <span class="small text-body-secondary ms-auto d-none d-xxl-inline"><i class="bi bi-star-fill text-warning"></i> tiene contrafactual DiCE</span>
     </div>
-  </section>
+  </div>
 
-  <section data-panel="c4" class="panel" hidden>
-    <p class="intro">C4 predice dos cosas: si una sesión terminará en compra y si un vendedor tendrá rendimiento alto el trimestre siguiente. Ambas predicciones las calculan en vivo los árboles XGBoost exportados del entrenamiento en Python.</p>
-    <div class="lat">
-      <div class="caja"><h2>Sesión a evaluar</h2><div class="botones" style="margin-bottom:8px"><button class="b sec" id="ses-otra">Otra sesión de prueba</button></div><form id="form-sesion" class="form"></form></div>
-      <div class="panel">
-        <div class="caja"><h2>Probabilidad de compra en la sesión</h2><div id="ses-res"></div></div>
-        <div class="caja"><h2>Vendedor seleccionado: rendimiento alto el próximo trimestre</h2><div id="ven-res"></div></div>
+  <!-- ===================== C1 ===================== -->
+  <section data-panel="c1" id="panel-c1" role="tabpanel" hidden>
+    <header class="cab-modulo mb-4"><div class="d-flex align-items-center gap-3 mb-2"><span class="ico-grande"><i class="bi bi-database-down"></i></span>
+      <div><div class="etq">C1 · Componente 1 de 7</div><h1 class="h3 mb-0">Adquisición de datos</h1></div></div>
+      <p class="lead mb-0">C1 reúne los datos en dos capas. La capa 1 son datos abiertos para desarrollar y validar el modelo. La capa 2 son las exportaciones de una MYPE, que se cargan aquí y se procesan en el navegador sin salir del equipo.</p></header>
+    <div class="row g-3" id="c1-fuentes"></div>
+    <div class="card mt-3">
+      <div class="card-header"><i class="bi bi-upload"></i><h2>Capa 2 · cargar sesiones de una tienda (CSV)</h2><span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-auto">se procesa en tu navegador</span></div>
+      <div class="card-body">
+        <div class="drop" id="drop">
+          <i class="bi bi-cloud-arrow-up"></i>
+          <p class="mb-3 mt-1">Arrastra aquí un CSV con las columnas de sesión (formato UCI Online Shoppers) o elige el archivo.</p>
+          <div class="d-flex flex-wrap gap-2 justify-content-center">
+            <input type="file" id="archivo" class="visually-hidden" accept=".csv,text/csv">
+            <label for="archivo" class="btn btn-outline-primary mb-0"><i class="bi bi-folder2-open me-1"></i>Elegir archivo CSV</label>
+            <button class="btn btn-primary" id="usar-ejemplo" type="button"><i class="bi bi-play-circle me-1"></i>Usar 200 sesiones de ejemplo</button>
+          </div>
+        </div>
+        <p class="nota mt-2 mb-0 text-center" id="archivo-nombre">Ningún archivo elegido</p>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <a class="btn btn-sm btn-outline-primary" href="plantilla_sesiones.csv" download><i class="bi bi-file-earmark-spreadsheet me-1"></i>Descargar plantilla CSV</a>
+          <a class="btn btn-sm btn-outline-primary" href="ejemplo_sesiones.csv" download><i class="bi bi-file-earmark-arrow-down me-1"></i>Descargar CSV de ejemplo</a>
+          <button class="btn btn-sm btn-link text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#dicc" aria-expanded="false" aria-controls="dicc"><i class="bi bi-book me-1"></i>Qué significa cada columna</button>
+        </div>
+        <p class="nota mt-2">La plantilla trae las 17 columnas que debe exportar la MYPE (Revenue es opcional y sirve para comparar con la compra real). El ejemplo tiene 204 sesiones de prueba del conjunto UCI, no de una MYPE limeña, e incluye 4 filas con errores a propósito (2 duplicadas, 1 con faltante y 1 fuera de rango) para ver cómo las descarta la validación.</p>
+        <div class="collapse" id="dicc"><div class="table-responsive border rounded mt-3" id="c1-diccionario"></div></div>
+        <div id="c1-validacion" class="mt-4"></div>
       </div>
     </div>
-    <div class="caja"><h2>Comparación de modelos en la prueba</h2><div class="botones" style="margin-bottom:8px"><select id="sel-esc" style="max-width:420px"></select></div><div id="c4-tabla" class="desplazable"></div><p class="nota" id="c4-nota"></p></div>
   </section>
 
-  <section data-panel="c5" class="panel" hidden>
-    <p class="intro">C5 explica las predicciones con SHAP. La explicación global ordena las variables por su efecto medio; la local muestra cuánto sube o baja cada variable la predicción del caso elegido. Son asociaciones del modelo, no causas.</p>
-    <div class="rej2">
-      <div class="caja"><h2>Sesión actual: contribución de cada variable (log-odds)</h2><div class="grafico"><canvas id="g-shap-ses"></canvas></div><p class="nota" id="shap-ses-nota"></p></div>
-      <div class="caja"><h2>Vendedor actual: contribución de cada variable (log-odds)</h2><div class="grafico"><canvas id="g-shap-ven"></canvas></div><p class="nota" id="shap-ven-nota"></p></div>
-    </div>
-    <div class="rej2">
-      <div class="caja"><h2>Importancia global en sesiones (|SHAP| medio)</h2><div class="grafico"><canvas id="g-shap-g1"></canvas></div></div>
-      <div class="caja"><h2>Importancia global en vendedores (|SHAP| medio)</h2><div class="grafico"><canvas id="g-shap-g2"></canvas></div></div>
+  <!-- ===================== C2 ===================== -->
+  <section data-panel="c2" id="panel-c2" role="tabpanel" hidden>
+    <header class="cab-modulo mb-4"><div class="d-flex align-items-center gap-3 mb-2"><span class="ico-grande"><i class="bi bi-funnel"></i></span>
+      <div><div class="etq">C2 · Componente 2 de 7</div><h1 class="h3 mb-0">Preprocesamiento</h1></div></div>
+      <p class="lead mb-0">C2 limpia e integra los datos antes de entrenar. Aquí se ve qué se encontró y qué se hizo en cada fuente.</p></header>
+    <div class="kpis mb-3" id="c2-resumen"></div>
+    <div class="row g-3">
+      <div class="col-xl-6"><div class="card h-100"><div class="card-header"><i class="bi bi-cursor"></i><h2>Sesiones (UCI) · revisión y limpieza</h2></div><div class="card-body"><div id="c2-uci" class="table-responsive"></div></div></div></div>
+      <div class="col-xl-6"><div class="card h-100"><div class="card-header"><i class="bi bi-box-seam"></i><h2>Pedidos y vendedores (Olist) · integración y limpieza</h2></div><div class="card-body"><div id="c2-olist" class="table-responsive"></div></div></div></div>
+      <div class="col-xl-6"><div class="card h-100"><div class="card-header"><i class="bi bi-gear-wide-connected"></i><h2>Transformaciones aplicadas</h2></div><ol class="list-group list-group-flush list-group-numbered" id="c2-pasos"></ol></div></div>
+      <div class="col-xl-6"><div class="card h-100"><div class="card-header"><i class="bi bi-bar-chart"></i><h2>Desbalance de clases y partición</h2></div><div class="card-body"><div class="grafico bajo"><canvas id="g-balance"></canvas></div></div></div></div>
     </div>
   </section>
 
-  <section data-panel="c6" class="panel" hidden>
-    <p class="intro">C6 busca el cambio más pequeño, en variables que el vendedor controla y dentro de rangos realistas, que llevaría su predicción a rendimiento alto. Los contrafactuales se generaron con DiCE; el simulador recalcula la probabilidad en vivo.</p>
-    <div class="lat">
-      <div class="caja"><h2>Simulador de acciones</h2><div id="sliders" style="display:grid;gap:10px"></div><div class="botones" style="margin-top:10px"><button class="b sec" id="restablecer">Restablecer</button></div></div>
-      <div class="panel">
-        <div class="caja"><h2>Probabilidad con los cambios</h2><div id="sim-res"></div></div>
-        <div class="caja"><h2>Contrafactuales DiCE para este vendedor</h2><div id="cf-tabla" class="desplazable"></div></div>
+  <!-- ===================== C3 ===================== -->
+  <section data-panel="c3" id="panel-c3" role="tabpanel" hidden>
+    <header class="cab-modulo mb-4"><div class="d-flex align-items-center gap-3 mb-2"><span class="ico-grande"><i class="bi bi-speedometer2"></i></span>
+      <div><div class="etq">C3 · Componente 3 de 7</div><h1 class="h3 mb-0">Medición del rendimiento</h1></div></div>
+      <p class="lead mb-0">C3 mide el rendimiento de cada vendedor por trimestre con seis KPIs, los combina en un índice de 0 a 100 (promedio de percentiles dentro del trimestre) y marca el rendimiento como alto cuando el índice alcanza la mediana de su grupo.</p></header>
+    <div class="card mb-3"><div class="card-body py-2 d-flex flex-wrap align-items-center gap-3">
+      <label for="sel-trim" class="small fw-semibold">Trimestre</label><select id="sel-trim" class="form-select form-select-sm" style="max-width:150px"></select>
+      <span id="c3-etq" class="d-flex flex-wrap align-items-center gap-2"></span></div></div>
+    <div class="kpis mb-3" id="c3-kpis"></div>
+    <div class="row g-3">
+      <div class="col-xl-6"><div class="card h-100"><div class="card-header"><i class="bi bi-graph-up"></i><h2>Índice de rendimiento del vendedor por trimestre</h2></div><div class="card-body"><div class="grafico bajo"><canvas id="g-trayectoria"></canvas></div></div></div></div>
+      <div class="col-xl-6"><div class="card h-100"><div class="card-header"><i class="bi bi-people"></i><h2>Posición frente a los vendedores del mismo trimestre</h2></div><div class="card-body"><div class="grafico bajo"><canvas id="g-dist"></canvas></div></div></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== C4 ===================== -->
+  <section data-panel="c4" id="panel-c4" role="tabpanel" hidden>
+    <header class="cab-modulo mb-4"><div class="d-flex align-items-center gap-3 mb-2"><span class="ico-grande"><i class="bi bi-graph-up-arrow"></i></span>
+      <div><div class="etq">C4 · Componente 4 de 7</div><h1 class="h3 mb-0">Predicción</h1></div></div>
+      <p class="lead mb-0">C4 predice dos cosas: si una sesión terminará en compra y si un vendedor tendrá rendimiento alto el trimestre siguiente. Ambas predicciones las calculan en vivo los árboles XGBoost exportados del entrenamiento en Python.</p></header>
+    <div class="row g-3">
+      <div class="col-xl-5"><div class="card h-100">
+        <div class="card-header"><i class="bi bi-ui-checks-grid"></i><h2>Sesión a evaluar</h2><button class="btn btn-sm btn-outline-primary ms-auto" id="ses-otra" type="button"><i class="bi bi-shuffle me-1"></i>Otra sesión de prueba</button></div>
+        <div class="card-body"><form id="form-sesion" class="row g-2"></form></div></div></div>
+      <div class="col-xl-7 d-flex flex-column gap-3">
+        <div class="card"><div class="card-header"><i class="bi bi-cart-check"></i><h2>Probabilidad de compra en la sesión</h2></div><div class="card-body" id="ses-res"></div></div>
+        <div class="card"><div class="card-header"><i class="bi bi-shop-window"></i><h2>Vendedor seleccionado · rendimiento alto el próximo trimestre</h2></div><div class="card-body" id="ven-res"></div></div>
       </div>
     </div>
-    <div class="caja"><h2>Evaluación de los contrafactuales en la prueba</h2><div class="kpis" id="cf-eval"></div></div>
+    <div class="card mt-3">
+      <div class="card-header"><i class="bi bi-trophy"></i><h2>Comparación de modelos en la prueba</h2><select id="sel-esc" class="form-select form-select-sm ms-auto" style="max-width:420px" aria-label="Escenario"></select></div>
+      <div class="card-body"><div id="c4-tabla" class="table-responsive"></div><p class="nota mt-2" id="c4-nota"></p></div>
+    </div>
   </section>
 
-  <section data-panel="c7" class="panel" hidden>
-    <p class="intro">C7 resume para el dueño de la MYPE lo que necesita para decidir, y lleva el registro de las acciones aplicadas para el seguimiento del trimestre siguiente.</p>
-    <div class="caja"><div id="t-cabecera"></div></div>
-    <div class="rej">
-      <div class="caja"><h2>Qué explica la predicción</h2><ul class="lista" id="t-factores"></ul></div>
-      <div class="caja"><h2>Acciones recomendadas</h2><ul class="lista" id="t-acciones"></ul></div>
-      <div class="caja"><h2>Seguimiento (trimestre siguiente observado)</h2><div id="t-seguimiento"></div></div>
+  <!-- ===================== C5 ===================== -->
+  <section data-panel="c5" id="panel-c5" role="tabpanel" hidden>
+    <header class="cab-modulo mb-4"><div class="d-flex align-items-center gap-3 mb-2"><span class="ico-grande"><i class="bi bi-lightbulb"></i></span>
+      <div><div class="etq">C5 · Componente 5 de 7</div><h1 class="h3 mb-0">Explicación con SHAP</h1></div></div>
+      <p class="lead mb-0">C5 explica las predicciones con SHAP. La explicación global ordena las variables por su efecto medio; la local muestra cuánto sube o baja cada variable la predicción del caso elegido. Son asociaciones del modelo, no causas.</p></header>
+    <div class="alert alert-light border d-flex gap-2 align-items-start small mb-3" role="note"><i class="bi bi-info-circle text-marca fs-5"></i>
+      <div><b>Cómo leer las gráficas locales.</b> Las barras <span class="badge" style="background:var(--c1)">verdes</span> suben la probabilidad y las <span class="badge" style="background:var(--c2)">naranjas</span> la bajan. El valor base más la suma de todas las barras da exactamente la predicción del modelo.</div></div>
+    <div class="row g-3">
+      <div class="col-xl-6"><div class="card h-100"><div class="card-header"><i class="bi bi-cursor"></i><h2>Sesión actual · contribución de cada variable</h2></div><div class="card-body"><div class="grafico"><canvas id="g-shap-ses"></canvas></div><p class="nota mt-2" id="shap-ses-nota"></p></div></div></div>
+      <div class="col-xl-6"><div class="card h-100"><div class="card-header"><i class="bi bi-shop-window"></i><h2>Vendedor actual · contribución de cada variable</h2></div><div class="card-body"><div class="grafico"><canvas id="g-shap-ven"></canvas></div><p class="nota mt-2" id="shap-ven-nota"></p></div></div></div>
+      <div class="col-xl-6"><div class="card h-100"><div class="card-header"><i class="bi bi-globe2"></i><h2>Importancia global en sesiones (|SHAP| medio)</h2></div><div class="card-body"><div class="grafico"><canvas id="g-shap-g1"></canvas></div></div></div></div>
+      <div class="col-xl-6"><div class="card h-100"><div class="card-header"><i class="bi bi-globe2"></i><h2>Importancia global en vendedores (|SHAP| medio)</h2></div><div class="card-body"><div class="grafico"><canvas id="g-shap-g2"></canvas></div></div></div></div>
     </div>
-    <div class="caja"><h2>Registro de acciones aplicadas</h2>
-      <form id="form-accion" class="form"><label class="campo">Acción<input id="acc-texto" required placeholder="p. ej., despachar en 24 h"></label><label class="campo">KPI objetivo<select id="acc-kpi"><option>puntualidad</option><option>tiempo de entrega</option><option>valoración</option><option>reseñas negativas</option><option>recompra</option><option>cancelación</option></select></label><label class="campo">Fecha<input id="acc-fecha" type="date"></label><label class="campo">&nbsp;<button class="b" type="submit">Registrar</button></label></form>
-      <div id="acc-lista" class="desplazable" style="margin-top:10px"></div><p class="nota">El registro se guarda solo en este navegador.</p></div>
-    <div class="caja"><h2>Explicación en lenguaje simple (IA generativa · API de Gemini)</h2>
-      <p class="nota" style="margin-bottom:8px">Gemini redacta para el dueño de la MYPE lo que calcularon XGBoost, SHAP y DiCE para este vendedor. Solo se envían sus indicadores, factores y acciones; ningún dato personal.</p>
-      <div class="botones"><label class="campo" style="flex:1;min-width:220px">Clave de API de Gemini<input id="ia-clave" type="password" autocomplete="off" placeholder="AIza…"></label><label class="campo">&nbsp;<button class="b" id="ia-explicar" type="button">Explicar con IA</button></label></div>
-      <div id="ia-salida" style="margin-top:10px"></div></div>
   </section>
+
+  <!-- ===================== C6 ===================== -->
+  <section data-panel="c6" id="panel-c6" role="tabpanel" hidden>
+    <header class="cab-modulo mb-4"><div class="d-flex align-items-center gap-3 mb-2"><span class="ico-grande"><i class="bi bi-sliders"></i></span>
+      <div><div class="etq">C6 · Componente 6 de 7</div><h1 class="h3 mb-0">Recomendación</h1></div></div>
+      <p class="lead mb-0">C6 busca el cambio más pequeño, en variables que el vendedor controla y dentro de rangos realistas, que llevaría su predicción a rendimiento alto. Los contrafactuales se generaron con DiCE; el simulador recalcula la probabilidad en vivo.</p></header>
+    <div class="row g-3">
+      <div class="col-xl-5"><div class="card h-100">
+        <div class="card-header"><i class="bi bi-sliders2"></i><h2>Simulador de acciones</h2><button class="btn btn-sm btn-outline-secondary ms-auto" id="restablecer" type="button"><i class="bi bi-arrow-counterclockwise me-1"></i>Restablecer</button></div>
+        <div class="card-body"><div id="sliders"></div></div></div></div>
+      <div class="col-xl-7 d-flex flex-column gap-3">
+        <div class="card"><div class="card-header"><i class="bi bi-bullseye"></i><h2>Probabilidad con los cambios</h2></div><div class="card-body" id="sim-res"></div></div>
+        <div class="card flex-grow-1"><div class="card-header"><i class="bi bi-signpost-split"></i><h2>Contrafactuales DiCE para este vendedor</h2></div><div class="card-body"><div id="cf-tabla" class="table-responsive"></div></div></div>
+      </div>
+    </div>
+    <div class="card mt-3"><div class="card-header"><i class="bi bi-clipboard-check"></i><h2>Evaluación de los contrafactuales en la prueba</h2></div><div class="card-body"><div class="kpis" id="cf-eval"></div></div></div>
+  </section>
+
+  <!-- ===================== C7 ===================== -->
+  <section data-panel="c7" id="panel-c7" role="tabpanel" hidden>
+    <header class="cab-modulo mb-4"><div class="d-flex align-items-center gap-3 mb-2"><span class="ico-grande"><i class="bi bi-clipboard-data"></i></span>
+      <div><div class="etq">C7 · Componente 7 de 7</div><h1 class="h3 mb-0">Tablero de decisión</h1></div></div>
+      <p class="lead mb-0">C7 resume para el dueño de la MYPE lo que necesita para decidir, lo explica en lenguaje simple con IA generativa y lleva el registro de las acciones aplicadas para el seguimiento del trimestre siguiente.</p></header>
+    <div class="card mb-3"><div class="card-body" id="t-cabecera"></div></div>
+    <div class="row g-3">
+      <div class="col-xl-4"><div class="card h-100"><div class="card-header"><i class="bi bi-lightbulb"></i><h2>Qué explica la predicción</h2></div><ul class="list-group list-group-flush" id="t-factores"></ul></div></div>
+      <div class="col-xl-4"><div class="card h-100"><div class="card-header"><i class="bi bi-check2-square"></i><h2>Acciones recomendadas</h2></div><ul class="list-group list-group-flush" id="t-acciones"></ul></div></div>
+      <div class="col-xl-4"><div class="card h-100"><div class="card-header"><i class="bi bi-calendar-check"></i><h2>Seguimiento del trimestre siguiente</h2></div><div class="card-body" id="t-seguimiento"></div></div></div>
+    </div>
+    <div class="card mt-3">
+      <div class="card-header"><i class="bi bi-stars"></i><h2>Explicación en lenguaje simple</h2><span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-auto">IA generativa · API de Gemini</span></div>
+      <div class="card-body">
+        <p class="nota mb-3">Gemini redacta para el dueño de la MYPE lo que calcularon XGBoost, SHAP y DiCE para este vendedor. Solo se envían sus indicadores, factores y acciones; ningún dato personal.</p>
+        <div class="row g-2 align-items-end">
+          <div class="col-md">
+            <label class="form-label small fw-semibold mb-1" for="ia-clave">Clave de API de Gemini</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-key"></i></span>
+              <input id="ia-clave" class="form-control" type="password" autocomplete="off" placeholder="Pega aquí tu clave (AQ… o AIza…)">
+              <button class="btn btn-outline-secondary" type="button" id="ia-ver" title="Mostrar u ocultar la clave" aria-label="Mostrar u ocultar la clave"><i class="bi bi-eye"></i></button>
+            </div>
+          </div>
+          <div class="col-md-auto"><button class="btn btn-primary w-100 px-4" id="ia-explicar" type="button"><i class="bi bi-stars me-1"></i>Explicar con IA</button></div>
+        </div>
+        <div class="form-text">La clave se guarda solo en este navegador. Se crea gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</div>
+        <div id="ia-salida" class="ia-salida mt-3" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="card mt-3">
+      <div class="card-header"><i class="bi bi-journal-check"></i><h2>Registro de acciones aplicadas</h2></div>
+      <div class="card-body">
+        <form id="form-accion" class="row g-2 align-items-end">
+          <div class="col-md-5"><label class="form-label small mb-1" for="acc-texto">Acción</label><input id="acc-texto" class="form-control" required placeholder="p. ej., despachar en 24 h"></div>
+          <div class="col-6 col-md-3"><label class="form-label small mb-1" for="acc-kpi">KPI objetivo</label><select id="acc-kpi" class="form-select"><option>puntualidad</option><option>tiempo de entrega</option><option>valoración</option><option>reseñas negativas</option><option>recompra</option><option>cancelación</option></select></div>
+          <div class="col-6 col-md-2"><label class="form-label small mb-1" for="acc-fecha">Fecha</label><input id="acc-fecha" class="form-control" type="date"></div>
+          <div class="col-md-2"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-plus-lg me-1"></i>Registrar</button></div>
+        </form>
+        <div id="acc-lista" class="table-responsive mt-3"></div><p class="nota mt-2"><i class="bi bi-lock me-1"></i>El registro se guarda solo en este navegador.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="pie border-top mt-5 pt-3">Modelos entrenados en Python (scikit-learn, XGBoost, SHAP, DiCE; semilla 42) con UCI Online Shoppers Purchasing Intention (12 330 sesiones) y Brazilian E-Commerce Public Dataset by Olist (99 441 pedidos), y explicación en lenguaje simple con la API de Gemini. Interfaz con Bootstrap 5.3, Bootstrap Icons y Chart.js. Los vendedores de Olist se usan como aproximación de MYPES; la validación con MYPES de Lima está pendiente. UNMSM-FISI · Inteligencia Artificial 2026.</footer>
 </main>
-<footer class="pie">Modelos entrenados en Python (scikit-learn, XGBoost, SHAP, DiCE; semilla 42) y explicación en lenguaje simple con la API de Gemini con UCI Online Shoppers Purchasing Intention (12 330 sesiones) y Brazilian E-Commerce Public Dataset by Olist (99 441 pedidos). Los vendedores de Olist se usan como aproximación de MYPES; la validación con MYPES de Lima está pendiente.</footer>
+</div>
 </div>
 
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="aviso" class="toast align-items-center text-bg-success border-0" role="status" aria-live="polite" aria-atomic="true">
+    <div class="d-flex"><div class="toast-body" id="aviso-texto"></div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button></div>
+  </div>
+</div>
+
+<script src="vendor/bootstrap.bundle.min.js"></script>
 <script src="vendor/chart.umd.js"></script>
 <script src="datos.js"></script>
 <script src="asistente_gemini.js"></script>
@@ -204,10 +359,20 @@ const ent = (v) => Math.round(v).toLocaleString("es-PE");
 const tok = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const leer = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+
+/* ---------- piezas de interfaz (Bootstrap) ---------- */
+// tipo: success (bien), danger (mal), warning (atención), primary, secondary
+const chip = (t, tipo = "success", icono = "") => `<span class="badge rounded-pill bg-${tipo}-subtle text-${tipo}-emphasis border border-${tipo}-subtle fw-semibold">${icono ? `<i class="bi ${icono} me-1"></i>` : ""}${t}</span>`;
+const kpi = (e, v, r = "", estado = "") => `<div class="kpi ${estado}"><div class="kpi-e">${e}</div><div class="kpi-v">${v}</div>${r ? `<div class="kpi-r">${r}</div>` : ""}</div>`;
+const barra = (p, u) => `<div class="barra-prob"><div class="progress" role="progressbar" aria-label="Probabilidad" aria-valuenow="${Math.round(100 * p)}" aria-valuemin="0" aria-valuemax="100">
+  <div class="progress-bar ${p >= u ? "" : "bg-warning"}" style="width:${100 * p}%"></div></div><span class="umbral" style="left:${100 * u}%" title="Umbral ${pct(u, 0)}"></span></div>
+  <div class="escala"><span>0 %</span><span>umbral ${pct(u, 0)}</span><span>100 %</span></div>`;
+const alerta = (t, tipo = "danger", icono = "bi-exclamation-triangle") => `<div class="alert alert-${tipo} d-flex gap-2 align-items-start py-2 mb-0" role="alert"><i class="bi ${icono}"></i><div>${t}</div></div>`;
+function aviso(t) { $("#aviso-texto").textContent = t; if (window.bootstrap) bootstrap.Toast.getOrCreateInstance($("#aviso"), { delay: 2500 }).show(); }
 function tabla(cab, filas, opts = {}) {
   const n = opts.num || [];
-  return `<table><thead><tr>${cab.map((c, i) => `<th class="${n.includes(i) ? "n" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${filas.map((f, j) =>
-    `<tr class="${opts.mejor === j ? "mejor" : ""}">${f.map((c, i) => `<td class="${n.includes(i) ? "n" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  return `<table class="table table-sm table-hover align-middle"><thead><tr>${cab.map((c, i) => `<th scope="col" class="${n.includes(i) ? "n" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${filas.map((f, j) =>
+    `<tr class="${opts.mejor === j ? "table-success" : ""}">${f.map((c, i) => `<td class="${n.includes(i) ? "n" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 const graficos = {};
 function grafico(id, cfg) {
@@ -215,11 +380,23 @@ function grafico(id, cfg) {
   if (typeof Chart === "undefined") { const el = document.getElementById(id); if (el) el.parentElement.innerHTML = "<p class='nota'>No se pudo cargar la librería de gráficos.</p>"; return; }
   graficos[id]?.c.destroy();
   Chart.defaults.color = tok("--muted"); Chart.defaults.borderColor = tok("--line"); Chart.defaults.font.family = "Inter, system-ui, sans-serif";
-  const c = new Chart(document.getElementById(id), Object.assign({ options: {} }, fn()));
+  const conf = Object.assign({ options: {} }, fn());   // estilo común: barras redondeadas y tooltips amplios
+  conf.options.plugins = Object.assign({ tooltip: { padding: 10, cornerRadius: 8 } }, conf.options.plugins);
+  conf.options.elements = Object.assign({ bar: { borderRadius: 4 } }, conf.options.elements);
+  const c = new Chart(document.getElementById(id), conf);
   c.options.maintainAspectRatio = false; c.update(); graficos[id] = { c, fn };
 }
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => Object.keys(graficos).forEach((id) => grafico(id, graficos[id].fn)));
-new MutationObserver(() => Object.keys(graficos).forEach((id) => grafico(id, graficos[id].fn))).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+const repintar = () => Object.keys(graficos).forEach((id) => grafico(id, graficos[id].fn));
+new MutationObserver(repintar).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bs-theme"] });
+
+/* ---------- tema claro / oscuro ---------- */
+function iniciarTema() {
+  const btn = $("#tema"), icono = () => { btn.innerHTML = `<i class="bi ${document.documentElement.dataset.bsTheme === "dark" ? "bi-sun" : "bi-moon-stars"}"></i>`; };
+  btn.onclick = () => { const t = document.documentElement.dataset.bsTheme === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-bs-theme", t); try { localStorage.setItem("ecomype-tema", t); } catch (e) {} icono(); };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => { let t = null; try { t = localStorage.getItem("ecomype-tema"); } catch (x) {}
+    if (!t) { document.documentElement.setAttribute("data-bs-theme", e.matches ? "dark" : "light"); icono(); } });
+  icono();
+}
 
 /* ---------- XGBoost en el navegador con TreeSHAP exacto (Lundberg et al., 2020) ---------- */
 function crearArboles(arboles, baseScore) {
@@ -282,16 +459,21 @@ const vecV = (v) => D.mypes.variables.map((k) => Math.fround(+v[k]));
 /* ---------- C1 ---------- */
 function c1() {
   const R1 = D.sesiones.resultados.limpieza, R2 = D.mypes.resultados.limpieza;
-  $("#c1-fuentes").innerHTML = `
-    <div class="caja"><h2>UCI Online Shoppers Purchasing Intention</h2><p class="nota">Sakar y Kastro (2018). Sesiones de una tienda en línea durante un año; una fila por sesión.</p>
-      <div class="kpis" style="margin-top:10px"><div class="kpi"><div class="e">Sesiones</div><div class="v">${ent(R1.filas_iniciales)}</div></div><div class="kpi"><div class="e">Variables</div><div class="v">17 + 1</div></div><div class="kpi"><div class="e">Con compra</div><div class="v">${pct(1908 / R1.filas_iniciales)}</div></div></div></div>
-    <div class="caja"><h2>Brazilian E-Commerce Public Dataset (Olist)</h2><p class="nota">Pedidos de un marketplace brasileño, 2016–2018, en siete tablas relacionadas.</p>
-      <div class="kpis" style="margin-top:10px"><div class="kpi"><div class="e">Pedidos</div><div class="v">${ent(R2.pedidos.filas)}</div></div><div class="kpi"><div class="e">Vendedores</div><div class="v">${ent(R2.vendedores.filas)}</div></div><div class="kpi"><div class="e">Reseñas</div><div class="v">${ent(R2.resenas.filas)}</div></div></div></div>`;
+  const fuente = (ico, titulo, texto, kpis) => `<div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <div class="d-flex gap-2 align-items-start mb-2"><span class="ico"><i class="bi ${ico}"></i></span><div><h2 class="h6 fw-bold mb-1">${titulo}</h2>${chip("Capa 1 · datos abiertos", "primary")}</div></div>
+    <p class="nota mb-3">${texto}</p><div class="kpis">${kpis}</div></div></div></div>`;
+  $("#c1-fuentes").innerHTML =
+    fuente("bi-cursor", "UCI Online Shoppers Purchasing Intention", "Sakar y Kastro (2018). Sesiones de una tienda en línea durante un año; una fila por sesión.",
+      kpi("Sesiones", ent(R1.filas_iniciales)) + kpi("Variables", "17 + 1") + kpi("Con compra", pct(1908 / R1.filas_iniciales))) +
+    fuente("bi-box-seam", "Brazilian E-Commerce Public Dataset (Olist)", "Pedidos de un marketplace brasileño, 2016–2018, en siete tablas relacionadas.",
+      kpi("Pedidos", ent(R2.pedidos.filas)) + kpi("Vendedores", ent(R2.vendedores.filas)) + kpi("Reseñas", ent(R2.resenas.filas)));
   const drop = $("#drop");
   drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("sobre"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("sobre"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("sobre"); if (e.dataTransfer.files[0]) leerArchivo(e.dataTransfer.files[0]); });
   $("#archivo").addEventListener("change", (e) => e.target.files[0] && leerArchivo(e.target.files[0]));
+  $("#archivo").addEventListener("focus", () => $("label[for=archivo]").classList.add("active"));
+  $("#archivo").addEventListener("blur", () => $("label[for=archivo]").classList.remove("active"));
   $("#c1-diccionario").innerHTML = tabla(["Columna", "Qué mide"], [
     ["Administrative, Informational, ProductRelated", "Páginas visitadas de cuenta, informativas y de producto en la sesión"],
     ["…_Duration", "Segundos pasados en cada tipo de página"],
@@ -302,8 +484,8 @@ function c1() {
     ["OperatingSystems, Browser, Region, TrafficType", "Códigos del sistema operativo, navegador, región y fuente de tráfico"],
     ["VisitorType", "Returning_Visitor, New_Visitor u Other"],
     ["Weekend", "TRUE si la sesión fue en fin de semana"],
-    ["Revenue (opcional)", "TRUE si la sesión terminó en compra"]].map(([a, b]) => [`<span class="mono">${esc(a)}</span>`, esc(b)]));
-  $("#usar-ejemplo").onclick = () => validarFilas(D.sesiones.ejemplos.map((r) => ({ ...r })), "200 sesiones de prueba (ejemplo)");
+    ["Revenue (opcional)", "TRUE si la sesión terminó en compra"]].map(([a, b]) => [`<code>${esc(a)}</code>`, esc(b)]));
+  $("#usar-ejemplo").onclick = () => { validarFilas(D.sesiones.ejemplos.map((r) => ({ ...r })), "200 sesiones de prueba (ejemplo)"); aviso("Se cargaron las 200 sesiones de ejemplo."); };
   validarFilas(D.sesiones.ejemplos.map((r) => ({ ...r })), "200 sesiones de prueba (ejemplo)");
 }
 function parsearCSV(texto) {
@@ -316,15 +498,16 @@ function parsearCSV(texto) {
   return filas.filter((r) => r.length > 1).map((r) => Object.fromEntries(cab.map((h, i) => [h, r[i]])));
 }
 function leerArchivo(file) {
+  $("#archivo-nombre").innerHTML = `<i class="bi bi-file-earmark-text me-1"></i>${esc(file.name)} · ${(file.size / 1024).toFixed(1)} KB`;
   const fr = new FileReader();
-  fr.onload = () => { try { validarFilas(parsearCSV(fr.result), file.name); } catch (e) { $("#c1-validacion").innerHTML = `<p class="chip bad">No se pudo leer el archivo: ${esc(e.message)}</p>`; } };
+  fr.onload = () => { try { validarFilas(parsearCSV(fr.result), file.name); aviso(`Archivo ${file.name} procesado.`); } catch (e) { $("#c1-validacion").innerHTML = alerta(`No se pudo leer el archivo: ${esc(e.message)}`); } };
   fr.readAsText(file);
 }
 function validarFilas(filas, nombre) {
   const S = D.sesiones, req = [...S.log, ...S.lin, ...S.cats.map((c) => c.col)];
-  if (!filas.length) { $("#c1-validacion").innerHTML = `<p><span class="chip bad">${esc(nombre)}</span> El archivo no tiene filas. Llena la plantilla con al menos una sesión (una fila por sesión).</p>`; return; }
+  if (!filas.length) { $("#c1-validacion").innerHTML = alerta(`<b>${esc(nombre)}</b> no tiene filas. Llena la plantilla con al menos una sesión (una fila por sesión).`); return; }
   const cols = Object.keys(filas[0] || {}), faltan = req.filter((c) => !cols.includes(c));
-  if (faltan.length) { $("#c1-validacion").innerHTML = `<p><span class="chip bad">Faltan columnas</span> ${esc(faltan.join(", "))}. El archivo debe tener las columnas del formato UCI.</p>`; return; }
+  if (faltan.length) { $("#c1-validacion").innerHTML = alerta(`<b>Faltan columnas</b> en ${esc(nombre)}: ${esc(faltan.join(", "))}. El archivo debe tener las columnas del formato UCI (descarga la plantilla).`); return; }
   const vistos = new Set(); let dup = 0, falt = 0, rango = 0; const validas = [];
   for (const r of filas) {
     const clave = req.map((c) => r[c]).join("|"); if (vistos.has(clave)) { dup++; continue; } vistos.add(clave);
@@ -332,20 +515,26 @@ function validarFilas(filas, nombre) {
     if ([...S.log, "BounceRates", "ExitRates"].some((c) => +r[c] < 0 || Number.isNaN(+r[c])) || +r.BounceRates > 1 || +r.ExitRates > 1) { rango++; continue; }
     validas.push(r);
   }
-  if (!validas.length) { $("#c1-validacion").innerHTML = `<p><span class="chip bad">${esc(nombre)}</span> ${ent(filas.length)} filas leídas y ninguna válida (${dup} duplicadas, ${falt} con faltantes, ${rango} fuera de rango).</p>`; return; }
+  if (!validas.length) { $("#c1-validacion").innerHTML = alerta(`<b>${esc(nombre)}</b>: ${ent(filas.length)} filas leídas y ninguna válida (${dup} duplicadas, ${falt} con faltantes, ${rango} fuera de rango).`); return; }
   const p = validas.map((r) => MS.prob(vectorSesion(S, r))), u = S.umbral, pos = p.filter((v) => v >= u).length;
   const tieneY = cols.includes("Revenue"); const real = tieneY ? validas.filter((r) => String(r.Revenue) === "1" || String(r.Revenue).toLowerCase() === "true").length : null;
   const orden = validas.map((r, i) => [r, p[i]]).sort((a, b) => b[1] - a[1]).slice(0, 12);
-  $("#c1-validacion").innerHTML = `<p><span class="chip">${esc(nombre)}</span> ${ent(filas.length)} filas leídas · ${dup} duplicadas · ${falt} con faltantes · ${rango} fuera de rango · <b>${ent(validas.length)} válidas</b></p>
-    <div class="kpis" style="margin:10px 0"><div class="kpi"><div class="e">Compra predicha (umbral ${num(u, 2)})</div><div class="v">${pct(pos / validas.length)}</div></div>
-    <div class="kpi"><div class="e">Probabilidad media</div><div class="v">${pct(p.reduce((a, b) => a + b, 0) / p.length)}</div></div>${tieneY ? `<div class="kpi"><div class="e">Compra real</div><div class="v">${pct(real / validas.length)}</div></div>` : ""}</div>
-    <h3>Sesiones con mayor probabilidad de compra</h3><div class="desplazable">${tabla(["Páginas de producto", "Tiempo en productos (s)", "Valor de página", "Tasa de salida", "Visitante", "Mes", "Probabilidad"],
-      orden.map(([r, v]) => [ent(+r.ProductRelated), ent(+r.ProductRelated_Duration), num(+r.PageValues, 1), num(+r.ExitRates, 3), esc(r.VisitorType === "Returning_Visitor" ? "recurrente" : r.VisitorType === "New_Visitor" ? "nuevo" : "otro"), esc(r.Month), pct(v)]), { num: [0, 1, 2, 3, 6] })}</div>`;
+  const est = (n) => n ? "aviso" : "bien";
+  $("#c1-validacion").innerHTML = `<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><i class="bi bi-file-earmark-check fs-5 text-marca"></i><b>${esc(nombre)}</b>${chip(`${ent(validas.length)} válidas de ${ent(filas.length)}`, "success", "bi-check2")}</div>
+    <h3 class="h6 mt-3 mb-2">Validación de calidad</h3>
+    <div class="kpis">${kpi("Filas leídas", ent(filas.length))}${kpi("Duplicadas", ent(dup), "descartadas", est(dup))}${kpi("Con faltantes", ent(falt), "descartadas", est(falt))}${kpi("Fuera de rango", ent(rango), "descartadas", est(rango))}${kpi("Válidas", ent(validas.length), "pasan al modelo", "bien")}</div>
+    <h3 class="h6 mt-4 mb-2">Predicción con XGBoost</h3>
+    <div class="kpis">${kpi(`Compra predicha`, pct(pos / validas.length), `umbral ${num(u, 2)}`)}${kpi("Probabilidad media", pct(p.reduce((a, b) => a + b, 0) / p.length))}${tieneY ? kpi("Compra real", pct(real / validas.length), "columna Revenue") : ""}</div>
+    <h3 class="h6 mt-4 mb-2">Sesiones con mayor probabilidad de compra</h3><div class="table-responsive border rounded">${tabla(["Páginas de producto", "Tiempo en productos (s)", "Valor de página", "Tasa de salida", "Visitante", "Mes", "Probabilidad"],
+      orden.map(([r, v]) => [ent(+r.ProductRelated), ent(+r.ProductRelated_Duration), num(+r.PageValues, 1), num(+r.ExitRates, 3), esc(r.VisitorType === "Returning_Visitor" ? "recurrente" : r.VisitorType === "New_Visitor" ? "nuevo" : "otro"), esc(r.Month),
+        `<span class="d-inline-flex align-items-center gap-2"><span class="progress" style="width:60px;height:5px"><span class="progress-bar" style="width:${100 * v}%"></span></span>${pct(v)}</span>`]), { num: [0, 1, 2, 3, 6] })}</div>`;
 }
 
 /* ---------- C2 ---------- */
 function c2() {
   const L = D.sesiones.resultados.limpieza, P = D.sesiones.resultados.particion, O = D.mypes.resultados.limpieza, R2 = D.mypes.resultados;
+  $("#c2-resumen").innerHTML = kpi("Sesiones finales", ent(L.filas_finales), `de ${ent(L.filas_iniciales)} iniciales`) + kpi("Duplicados eliminados", ent(L.duplicados_exactos), "sesiones UCI", "aviso") +
+    kpi("Registros integrados", ent(O.integrado.pedido_vendedor), "pedido-vendedor (Olist)") + kpi("Pares t → t+1", ent(R2.pares), "para predecir el futuro");
   $("#c2-uci").innerHTML = tabla(["Revisión", "Resultado"], [["Filas iniciales", ent(L.filas_iniciales)], ["Valores faltantes", ent(L.faltantes)], ["Filas duplicadas exactas (eliminadas)", ent(L.duplicados_exactos)],
     ["…de ellas, sesiones sin actividad", ent(L.duplicados_sin_actividad)], ["Valores negativos o tasas fuera de [0, 0.2]", ent(L.valores_negativos + L["tasas_fuera_de_0_0.2"])], ["Filas finales", ent(L.filas_finales)], ["Sesiones con compra", `${ent(L.compras)} (${pct(L.tasa_compra)})`]], { num: [1] });
   $("#c2-olist").innerHTML = tabla(["Revisión", "Resultado"], [["Filas duplicadas en las 7 tablas", ent(Object.values(O).reduce((s, t) => s + (t.duplicados || 0), 0))], ["Pedidos con más de una reseña (promediadas)", ent(O.resenas.pedidos_con_varias_resenas)],
@@ -354,7 +543,7 @@ function c2() {
   $("#c2-pasos").innerHTML = ["Eliminar duplicados exactos y revisar faltantes y rangos.", "Integrar pedidos, ítems, productos, reseñas, pagos, clientes y vendedores por sus claves.",
     "Transformar con log(1 + x) los conteos y duraciones sesgados.", "Codificar con One-Hot las variables categóricas; las categorías con menos de 1 % se agrupan.",
     "Estandarizar las variables numéricas solo para la regresión logística.", "Ajustar todo dentro de un Pipeline, solo con el entrenamiento, para evitar fuga de información.",
-    "Compensar el desbalance con pesos de clase (class_weight, scale_pos_weight)."].map((t) => `<li>${t}</li>`).join("");
+    "Compensar el desbalance con pesos de clase (class_weight, scale_pos_weight)."].map((t) => `<li class="list-group-item small">${t}</li>`).join("");
   grafico("g-balance", () => ({ type: "bar", data: { labels: ["Sesiones: entren.", "Sesiones: prueba", "Vendedores: entren.", "Vendedores: prueba"],
     datasets: [{ label: "Positivos", data: [P.compras_entrenamiento, P.compras_prueba, R2.particion.altos_entrenamiento, R2.particion.altos_prueba], backgroundColor: tok("--c1") },
       { label: "Negativos", data: [P.entrenamiento - P.compras_entrenamiento, P.prueba - P.compras_prueba, R2.particion.entrenamiento - R2.particion.altos_entrenamiento, R2.particion.prueba - R2.particion.altos_prueba], backgroundColor: tok("--line") }] },
@@ -366,6 +555,10 @@ function c3() {
   const vs = D.mypes.vendedores;
   $("#sel-vendedor").innerHTML = vs.map((v, i) => `<option value="${i}">${esc(v.alias)} · ${esc(v.trimestre)}${v.marca ? " ★" : ""}</option>`).join("");
   $("#sel-vendedor").onchange = () => { vendedor = vs[+$("#sel-vendedor").value]; pintarVendedor(); };
+  // flechas: saltan al vendedor anterior o siguiente que tiene contrafactual DiCE (★)
+  const saltar = (paso) => { let i = +$("#sel-vendedor").value; for (let k = 0; k < vs.length; k++) { i = (i + paso + vs.length) % vs.length; if (vs[i].marca) break; }
+    $("#sel-vendedor").value = i; $("#sel-vendedor").dispatchEvent(new Event("change")); };
+  $("#ven-ant").onclick = () => saltar(-1); $("#ven-sig").onclick = () => saltar(1);
   $("#sel-trim").onchange = pintarC3;
 }
 function historialDe(alias) { return D.mypes.historial.filter((h) => h.alias === alias).sort((a, b) => a.trimestre.localeCompare(b.trimestre)); }
@@ -373,9 +566,10 @@ function pintarC3() {
   const h = historialDe(vendedor.alias), t = $("#sel-trim").value || vendedor.trimestre, f = h.find((r) => r.trimestre === t) || h[h.length - 1];
   const grupo = D.mypes.historial.filter((r) => r.trimestre === f.trimestre);
   const med = (k) => { const a = grupo.map((r) => r[k]).filter((v) => v != null).sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
-  $("#c3-etq").innerHTML = `<span class="chip ${f.alto ? "" : "bad"}">${f.alto ? "Rendimiento alto" : "Rendimiento bajo"}</span> <span class="mono">índice ${num(f.indice, 1)}</span> <span class="nota">mediana del trimestre ${num(med("indice"), 1)} · ${grupo.length} vendedores</span>`;
+  $("#c3-etq").innerHTML = `${f.alto ? chip("Rendimiento alto", "success", "bi-arrow-up-right") : chip("Rendimiento bajo", "danger", "bi-arrow-down-right")} <span class="font-monospace fw-semibold">índice ${num(f.indice, 1)}</span> <span class="nota">mediana del trimestre ${num(med("indice"), 1)} · ${grupo.length} vendedores</span>`;
   $("#c3-kpis").innerHTML = KPI_DEF.map(([k, e, fmt, s]) => { const m = med(k), bien = s === 0 ? "" : (s * (f[k] - m) >= 0 ? "bien" : "mal");
-    return `<div class="kpi ${bien}"><div class="e">${e}</div><div class="v">${fmt(f[k])}</div><div class="r">mediana ${fmt(m)}</div></div>`; }).join("");
+    const ico = bien === "bien" ? '<i class="bi bi-check-circle-fill text-success me-1"></i>' : bien === "mal" ? '<i class="bi bi-exclamation-circle-fill text-danger me-1"></i>' : "";
+    return kpi(e, fmt(f[k]), `${ico}mediana ${fmt(m)}`, bien); }).join("");
   grafico("g-trayectoria", () => ({ type: "line", data: { labels: h.map((r) => r.trimestre), datasets: [{ label: "Índice", data: h.map((r) => r.indice), borderColor: tok("--accent"), backgroundColor: tok("--accent"), pointRadius: h.map((r) => r.trimestre === f.trimestre ? 6 : 3), tension: .25 },
     { label: "Umbral (mediana)", data: h.map((r) => { const a = D.mypes.historial.filter((q) => q.trimestre === r.trimestre).map((q) => q.indice).sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; }), borderColor: tok("--warm"), borderDash: [5, 4], pointRadius: 0 }] },
     options: { scales: { y: { min: 0, max: 100 } } } }));
@@ -390,10 +584,12 @@ const CAMPOS_SES = ["ProductRelated", "ProductRelated_Duration", "PageValues", "
 function c4() {
   const S = D.sesiones, opciones = (col) => S.cats.find((c) => c.col === col).frecuentes;
   $("#form-sesion").innerHTML = CAMPOS_SES.map((c) => {
-    const cat = S.cats.find((q) => q.col === c);
-    if (cat) return `<label class="campo">${ETQ_SES[c]}<select id="s-${c}">${opciones(c).map((o) => `<option>${esc(o)}</option>`).join("")}${cat.hay_otros ? '<option value="otro">otro</option>' : ""}</select></label>`;
-    if (c === "Weekend") return `<label class="campo">${ETQ_SES[c]}<select id="s-${c}"><option value="0">no</option><option value="1">sí</option></select></label>`;
-    return `<label class="campo">${ETQ_SES[c]}<input id="s-${c}" type="number" step="any" min="0"></label>`;
+    const cat = S.cats.find((q) => q.col === c), et = `<label class="form-label small mb-1 mt-auto text-body-secondary" for="s-${c}">${ETQ_SES[c]}</label>`;
+    let campo;
+    if (cat) campo = `<select class="form-select form-select-sm" id="s-${c}">${opciones(c).map((o) => `<option>${esc(o)}</option>`).join("")}${cat.hay_otros ? '<option value="otro">otro</option>' : ""}</select>`;
+    else if (c === "Weekend") campo = `<select class="form-select form-select-sm" id="s-${c}"><option value="0">no</option><option value="1">sí</option></select>`;
+    else campo = `<input class="form-control form-control-sm font-monospace" id="s-${c}" type="number" step="any" min="0">`;
+    return `<div class="col-6 col-md-4 col-xl-6 col-xxl-4 d-flex flex-column">${et}${campo}</div>`;
   }).join("");
   $("#form-sesion").addEventListener("input", leerSesion);
   let k = 0; $("#ses-otra").onclick = () => { k = (k + 1) % S.ejemplos.length; cargarSesion(S.ejemplos[k]); };
@@ -402,8 +598,8 @@ function c4() {
   $("#sel-esc").innerHTML = esc4.map((e, i) => `<option value="${i}">${e[2]}</option>`).join("");
   const pintar = () => { const [a, b] = esc4[+$("#sel-esc").value], R = D[a].resultados[b], ms = Object.keys(R);
     const f1 = ms.map((m) => R[m].prueba_umbral.f1), j = f1.indexOf(Math.max(...f1));
-    $("#c4-tabla").innerHTML = tabla(["Modelo", "F1 (CV)", "Umbral", "F1", "IC 95 % F1", "ROC-AUC", "PR-AUC", "Precisión", "Recall"], ms.map((m) => { const r = R[m], p = r.prueba_umbral;
-      return [esc(m), num(r.f1_cv), num(p.umbral, 2), num(p.f1), `${num(r.ic95_umbral.f1[0])}–${num(r.ic95_umbral.f1[1])}`, num(p.roc_auc), num(p.pr_auc), num(p.precision), num(p.recall)]; }), { num: [1, 2, 3, 4, 5, 6, 7, 8], mejor: j });
+    $("#c4-tabla").innerHTML = tabla(["Modelo", "F1 (CV)", "Umbral", "F1", "IC 95 % F1", "ROC-AUC", "PR-AUC", "Precisión", "Recall"], ms.map((m, i) => { const r = R[m], p = r.prueba_umbral;
+      return [esc(m) + (i === j ? ' <i class="bi bi-trophy-fill text-warning" title="Mejor F1"></i>' : ""), num(r.f1_cv), num(p.umbral, 2), `<b>${num(p.f1)}</b>`, `${num(r.ic95_umbral.f1[0])}–${num(r.ic95_umbral.f1[1])}`, num(p.roc_auc), num(p.pr_auc), num(p.precision), num(p.recall)]; }), { num: [1, 2, 3, 4, 5, 6, 7, 8], mejor: j });
     $("#c4-nota").textContent = a === "mypes" ? `Línea base que repite la etiqueta del trimestre actual: F1 ${num(D.mypes.resultados.linea_base_persistencia.f1)}. El umbral se eligió con predicciones fuera de pliegue del entrenamiento.` : "El umbral se eligió maximizando F1 con predicciones fuera de pliegue del entrenamiento; la prueba no se usó para elegir nada."; };
   $("#sel-esc").onchange = pintar; pintar();
 }
@@ -411,9 +607,9 @@ function cargarSesion(r) { CAMPOS_SES.forEach((c) => { const el = $("#s-" + c); 
 function leerSesion(desdeEjemplo) {
   const f = {}; CAMPOS_SES.forEach((c) => f[c] = $("#s-" + c).value);
   const S = D.sesiones, x = vectorSesion(S, f), p = MS.prob(x), phi = MS.shap(x), g = agruparSesion(S, phi), u = S.umbral;
-  const real = desdeEjemplo === true && sesion && sesion.Revenue != null ? `<span class="chip ${sesion.Revenue ? "" : "warm"}">Resultado real: ${sesion.Revenue ? "compró" : "no compró"}</span>` : "";
-  $("#ses-res").innerHTML = `<div class="prob"><span class="v">${pct(p)}</span><span class="chip ${p >= u ? "" : "warm"}">${p >= u ? "Compra probable" : "Compra poco probable"}</span>${real}</div>
-    <div class="barra"><i style="width:${100 * p}%"></i><u style="left:${100 * u}%"></u></div><p class="nota" style="margin-top:6px">Umbral de decisión ${pct(u, 0)} (elegido en entrenamiento). Frecuencia base de compra ${pct(D.sesiones.resultados.limpieza.tasa_compra)}.</p>`;
+  const real = desdeEjemplo === true && sesion && sesion.Revenue != null ? chip(`Resultado real: ${sesion.Revenue ? "compró" : "no compró"}`, "secondary", "bi-eye") : "";
+  $("#ses-res").innerHTML = `<div class="prob"><span class="prob-v">${pct(p)}</span>${p >= u ? chip("Compra probable", "success", "bi-cart-check") : chip("Compra poco probable", "warning", "bi-cart-x")}${real}</div>
+    ${barra(p, u)}<p class="nota mt-2">Umbral de decisión ${pct(u, 0)} (elegido en entrenamiento). Frecuencia base de compra ${pct(D.sesiones.resultados.limpieza.tasa_compra)}. Cambia cualquier campo y la probabilidad se recalcula al instante.</p>`;
   const top = Object.entries(g).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 10).reverse();
   grafico("g-shap-ses", () => ({ type: "bar", data: { labels: top.map(([k]) => ETQ_SES[k] || k), datasets: [{ data: top.map(([, v]) => v), backgroundColor: top.map(([, v]) => v > 0 ? tok("--c1") : tok("--c2")) }] },
     options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: "aporte al log-odds de compra" } } } } }));
@@ -421,12 +617,14 @@ function leerSesion(desdeEjemplo) {
 }
 function pintarVendedor() {
   $("#sel-trim").innerHTML = historialDe(vendedor.alias).map((r) => `<option ${r.trimestre === vendedor.trimestre ? "selected" : ""}>${r.trimestre}</option>`).join("");
+  $("#ctx-resumen").innerHTML = `${vendedor.alto ? chip("Rendimiento alto", "success") : chip("Rendimiento bajo", "danger")}<span class="font-monospace">índice ${num(vendedor.indice, 1)}</span><span class="text-body-secondary">${ent(vendedor.n_pedidos)} pedidos en ${esc(vendedor.trimestre)}</span>`;
   pintarC3(); pintarC4V(); reiniciarSliders(); pintarC7();
 }
 function pintarC4V() {
   const x = vecV(vendedor), p = MV.prob(x), u = D.mypes.umbral, phi = MV.shap(x);
-  $("#ven-res").innerHTML = `<p class="nota">${esc(vendedor.alias)} · datos de ${esc(vendedor.trimestre)} → predicción para el trimestre siguiente</p><div class="prob"><span class="v">${pct(p)}</span><span class="chip ${p >= u ? "" : "bad"}">${p >= u ? "Rendimiento alto probable" : "Riesgo de rendimiento bajo"}</span>
-    <span class="chip warm">Observado: ${vendedor.alto_sig ? "alto" : "bajo"} (índice ${num(vendedor.indice_sig, 1)})</span></div><div class="barra"><i style="width:${100 * p}%"></i><u style="left:${100 * u}%"></u></div><p class="nota" style="margin-top:6px">Umbral ${pct(u, 0)}. Mismo cálculo que Python: ${pct(vendedor.p_python, 2)}.</p>`;
+  $("#ven-res").innerHTML = `<p class="nota mb-2">${esc(vendedor.alias)} · datos de ${esc(vendedor.trimestre)} → predicción para el trimestre siguiente</p>
+    <div class="prob"><span class="prob-v">${pct(p)}</span>${p >= u ? chip("Rendimiento alto probable", "success", "bi-graph-up-arrow") : chip("Riesgo de rendimiento bajo", "danger", "bi-exclamation-triangle")}
+    ${chip(`Observado: ${vendedor.alto_sig ? "alto" : "bajo"} (índice ${num(vendedor.indice_sig, 1)})`, "secondary", "bi-eye")}</div>${barra(p, u)}<p class="nota mt-2">Mismo cálculo que Python: ${pct(vendedor.p_python, 2)}.</p>`;
   const vs = D.mypes.variables, top = vs.map((k, i) => [k, phi[i]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 10).reverse();
   grafico("g-shap-ven", () => ({ type: "bar", data: { labels: top.map(([k]) => ETQ_V[k]), datasets: [{ data: top.map(([, v]) => v), backgroundColor: top.map(([, v]) => v > 0 ? tok("--c1") : tok("--c2")) }] },
     options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: "aporte al log-odds de rendimiento alto" } } } } }));
@@ -447,46 +645,56 @@ function rangoDe(k, v) {
   if (k === "fotos_medias") return [Math.min(1, v), Math.max(10, v)]; return [Math.min(100, v), Math.max(3000, v)];
 }
 function reiniciarSliders() {
-  $("#sliders").innerHTML = Object.entries(ACC).map(([k, [e, paso]]) => { const v = +vendedor[k], [lo, hi] = rangoDe(k, v);
-    return `<div class="slider"><label for="sl-${k}">${e}</label><output id="o-${k}"></output><input type="range" id="sl-${k}" min="${lo}" max="${hi}" step="${paso}" value="${v}"></div>`; }).join("");
+  $("#sliders").innerHTML = Object.entries(ACC).map(([k, [e, paso]]) => { const v = +vendedor[k], [lo, hi] = rangoDe(k, v), d = k === "ratio_flete" ? 2 : 1;
+    return `<div class="slider"><div class="d-flex justify-content-between align-items-baseline gap-2"><label class="form-label small mb-1" for="sl-${k}">${e}</label><output id="o-${k}"></output></div>
+      <input type="range" class="form-range" id="sl-${k}" min="${lo}" max="${hi}" step="${paso}" value="${v}"><div class="escala mt-0"><span>${num(lo, d)}</span><span>${num(hi, d)}</span></div></div>`; }).join("");
   $$("#sliders input").forEach((el) => el.addEventListener("input", simular)); simular();
   const cfs = D.mypes.contrafactuales.filter((c) => c.id === vendedor.vid);
   $("#cf-tabla").innerHTML = cfs.length ? tabla(["#", "Cambios propuestos", "Prob. inicial", "Prob. con cambios", "Válido"], cfs.map((c, i) => [i + 1,
-    Object.entries(c.cambios).map(([k, [a, b]]) => `${esc(ACC[k][0])}: <span class="mono">${num(a, 2)} → ${num(b, 2)}</span>`).join("<br>"), pct(c.p_inicial), pct(c.p_cf), c.valido ? "sí" : "no"]), { num: [2, 3] })
-    : `<p class="nota">DiCE se ejecutó sobre una muestra de 60 vendedores de la prueba con predicción baja; este vendedor no está en ella. Usa el simulador o elige otro vendedor marcado con ★ en la lista.</p>`;
+    Object.entries(c.cambios).map(([k, [a, b]]) => `${esc(ACC[k][0])} <span class="font-monospace text-nowrap">${num(a, 2)} → <b>${num(b, 2)}</b></span>`).join("<br>"), pct(c.p_inicial), `<b>${pct(c.p_cf)}</b>`,
+    c.valido ? '<i class="bi bi-check-circle-fill text-success" title="sí"></i> sí' : '<i class="bi bi-x-circle text-danger"></i> no']), { num: [2, 3] })
+    : alerta("DiCE se ejecutó sobre una muestra de 60 vendedores de la prueba con predicción baja y este vendedor no está en ella. Usa el simulador o pasa a un vendedor marcado con ★ con las flechas de arriba.", "info", "bi-info-circle");
 }
 function simular() {
   const v = { ...vendedor }; Object.keys(ACC).forEach((k) => { v[k] = +$("#sl-" + k).value; $("#o-" + k).textContent = num(v[k], k === "ratio_flete" ? 2 : 1); });
-  const p0 = MV.prob(vecV(vendedor)), p = MV.prob(vecV(v)), u = D.mypes.umbral;
-  $("#sim-res").innerHTML = `<div class="prob"><span class="v">${pct(p)}</span><span class="chip ${p >= u ? "" : "bad"}">${p >= u ? "Alcanza rendimiento alto" : "Todavía bajo el umbral"}</span><span class="nota">inicial ${pct(p0)} · ${p >= p0 ? "+" : ""}${num(100 * (p - p0), 1)} pp</span></div>
-    <div class="barra"><i style="width:${100 * p}%"></i><u style="left:${100 * u}%"></u></div><p class="nota" style="margin-top:6px">Escenario hipotético del modelo: indica qué cambio se asocia a una predicción mejor, no garantiza el efecto. El efecto real se verifica en el seguimiento (C7).</p>`;
+  const p0 = MV.prob(vecV(vendedor)), p = MV.prob(vecV(v)), u = D.mypes.umbral, dif = 100 * (p - p0);
+  $("#sim-res").innerHTML = `<div class="prob"><span class="prob-v">${pct(p)}</span>${p >= u ? chip("Alcanza rendimiento alto", "success", "bi-check2-circle") : chip("Todavía bajo el umbral", "danger", "bi-hourglass-split")}
+    <span class="badge rounded-pill ${dif > 0.05 ? "text-bg-success" : dif < -0.05 ? "text-bg-danger" : "text-bg-secondary"}">${dif >= 0 ? "+" : ""}${num(dif, 1)} pp</span><span class="nota">inicial ${pct(p0)}</span></div>
+    ${barra(p, u)}<p class="nota mt-2">Escenario hipotético del modelo: indica qué cambio se asocia a una predicción mejor, no garantiza el efecto. El efecto real se verifica en el seguimiento (C7).</p>`;
 }
 function c6() {
   const E = D.mypes.resultados.contrafactuales;
   $("#cf-eval").innerHTML = [["Casos con contrafactual", `${E.casos_con_cf} / ${E.casos}`], ["Validez", pct(E.validez)], ["Factibilidad", pct(E.factibilidad)], ["Variables cambiadas (media)", num(E.esparsidad_media, 2)],
-    ["Proximidad (MAD)", num(E.proximidad_media_mad, 2)], ["Diversidad (MAD)", num(E.diversidad_media_mad, 2)]].map(([e, v]) => `<div class="kpi"><div class="e">${e}</div><div class="v">${v}</div></div>`).join("");
+    ["Proximidad (MAD)", num(E.proximidad_media_mad, 2)], ["Diversidad (MAD)", num(E.diversidad_media_mad, 2)]].map(([e, v]) => kpi(e, v)).join("");
   $("#restablecer").onclick = reiniciarSliders;
 }
 
 /* ---------- C7 ---------- */
 function pintarC7() {
   const x = vecV(vendedor), p = MV.prob(x), u = D.mypes.umbral, phi = MV.shap(x), vs = D.mypes.variables;
-  $("#t-cabecera").innerHTML = `<div class="botones" style="justify-content:space-between"><div><h2 style="margin:0">${esc(vendedor.alias)} · ${esc(vendedor.trimestre)}</h2><span class="nota">índice actual ${num(vendedor.indice, 1)} (${vendedor.alto ? "alto" : "bajo"})</span></div>
-    <div class="prob"><span class="v" style="font-size:30px">${pct(p)}</span><span class="chip ${p >= u ? "" : "bad"}">${p >= u ? "en camino a rendimiento alto" : "requiere acción"}</span></div></div>
-    <div class="kpis" style="margin-top:10px">${KPI_DEF.slice(0, 6).map(([k, e, fmt]) => `<div class="kpi"><div class="e">${e}</div><div class="v" style="font-size:17px">${fmt(vendedor[k])}</div></div>`).join("")}</div>`;
+  $("#t-cabecera").innerHTML = `<div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div class="d-flex align-items-center gap-3"><span class="ico" style="width:3rem;height:3rem;font-size:1.4rem"><i class="bi bi-shop-window"></i></span>
+        <div><h2 class="h5 fw-bold mb-0">${esc(vendedor.alias)} · ${esc(vendedor.trimestre)}</h2><span class="nota">índice actual ${num(vendedor.indice, 1)} (${vendedor.alto ? "alto" : "bajo"})</span></div></div>
+      <div class="text-end"><div class="nota">Probabilidad de rendimiento alto el próximo trimestre</div><div class="prob justify-content-end"><span class="prob-v" style="font-size:2.1rem">${pct(p)}</span>${p >= u ? chip("en camino a rendimiento alto", "success", "bi-graph-up-arrow") : chip("requiere acción", "danger", "bi-exclamation-triangle")}</div></div>
+    </div>
+    <div class="kpis mt-3">${KPI_DEF.slice(0, 6).map(([k, e, fmt]) => kpi(e, fmt(vendedor[k]))).join("")}</div>`;
   const orden = vs.map((k, i) => [k, phi[i]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4);
   const fmtV = (k) => { const v = +vendedor[k]; return ["puntualidad", "pct_negativas", "cancelacion", "recompra", "pct_boleto", "pct_interestatal"].includes(k) ? pct(v) : num(v, k === "ratio_flete" ? 2 : 1); };
-  $("#t-factores").innerHTML = orden.map(([k, a]) => `<li><b>${ETQ_V[k]}</b> = ${fmtV(k)} · ${a > 0 ? "acerca al rendimiento alto" : "aleja del rendimiento alto"} <span class="mono">(${a > 0 ? "+" : ""}${num(a, 2)})</span></li>`).join("");
+  $("#t-factores").innerHTML = orden.map(([k, a]) => `<li class="list-group-item factor"><i class="bi ${a > 0 ? "bi-arrow-up-circle-fill text-success" : "bi-arrow-down-circle-fill text-danger"}"></i>
+    <div><b>${ETQ_V[k]}</b> = ${fmtV(k)}<div class="nota">${a > 0 ? "acerca al rendimiento alto" : "aleja del rendimiento alto"} <span class="font-monospace">(${a > 0 ? "+" : ""}${num(a, 2)})</span></div></div></li>`).join("");
   const cfs = D.mypes.contrafactuales.filter((c) => c.id === vendedor.vid && c.valido).sort((a, b) => a.proximidad_mad - b.proximidad_mad);
   const acciones = cfs.length ? Object.entries(cfs[0].cambios).map(([k, [a, b]]) => accionTexto(k, a, b)) : sugerencias();
-  $("#t-acciones").innerHTML = acciones.map((t) => `<li>${t}</li>`).join("") + `<li class="nota">${cfs.length ? "Fuente: contrafactual DiCE más cercano." : "Fuente: simulador (sin contrafactual DiCE para este vendedor)."}</li>`;
+  $("#t-acciones").innerHTML = acciones.map((t, i) => `<li class="list-group-item factor"><span class="badge rounded-pill text-bg-primary mt-1">${i + 1}</span><div>${t}</div></li>`).join("") +
+    `<li class="list-group-item nota"><i class="bi bi-info-circle me-1"></i>${cfs.length ? "Fuente: contrafactual DiCE más cercano." : "Fuente: comparación con la mediana (sin contrafactual DiCE para este vendedor)."}</li>`;
   // datos que el asistente de IA (asistente_gemini.js) convierte en lenguaje simple
   contextoC7 = { alias: vendedor.alias, trimestre: vendedor.trimestre, indice: num(vendedor.indice, 1), etiqueta: vendedor.alto ? "alto" : "bajo",
     probabilidad: pct(p), umbral: pct(u, 0), kpis: KPI_DEF.slice(0, 6).map(([k, e, fmt]) => `${e} ${fmt(vendedor[k])}`),
     factores: orden.map(([k, a]) => `${ETQ_V[k]} = ${fmtV(k)}, ${a > 0 ? "acerca al" : "aleja del"} rendimiento alto (${num(a, 2)})`),
     acciones, fuente: cfs.length ? "contrafactual DiCE más cercano" : "comparación con la mediana" };
   $("#ia-salida").innerHTML = "";
-  $("#t-seguimiento").innerHTML = `<p>Índice en ${esc(vendedor.trimestre)}: <b class="mono">${num(vendedor.indice, 1)}</b> → trimestre siguiente: <b class="mono">${num(vendedor.indice_sig, 1)}</b></p><p><span class="chip ${vendedor.alto_sig ? "" : "bad"}">${vendedor.alto_sig ? "Alcanzó rendimiento alto" : "Quedó en rendimiento bajo"}</span></p><p class="nota">En una MYPE real, este valor se compara con las acciones registradas abajo.</p>`;
+  $("#t-seguimiento").innerHTML = `<div class="d-flex align-items-center gap-3 mb-3"><div class="text-center"><div class="nota">${esc(vendedor.trimestre)}</div><div class="fs-4 fw-bold font-monospace">${num(vendedor.indice, 1)}</div></div>
+      <i class="bi bi-arrow-right fs-4 text-body-secondary"></i><div class="text-center"><div class="nota">trimestre siguiente</div><div class="fs-4 fw-bold font-monospace">${num(vendedor.indice_sig, 1)}</div></div></div>
+    <p class="mb-2">${vendedor.alto_sig ? chip("Alcanzó rendimiento alto", "success", "bi-check2-circle") : chip("Quedó en rendimiento bajo", "danger", "bi-x-circle")}</p><p class="nota">En una MYPE real, este valor se compara con las acciones registradas abajo.</p>`;
   pintarAcciones();
 }
 function accionTexto(k, a, b) {
@@ -503,32 +711,53 @@ function sugerencias() {
 }
 function pintarAcciones() {
   const todas = leer("ecomype-acciones", []), mias = todas.filter((a) => a.v === vendedor.alias);
-  $("#acc-lista").innerHTML = mias.length ? tabla(["Fecha", "Acción", "KPI objetivo"], mias.map((a) => [esc(a.f), esc(a.t), esc(a.k)])) : `<p class="nota">Aún no hay acciones registradas para ${esc(vendedor.alias)}.</p>`;
+  $("#acc-lista").innerHTML = mias.length ? `<div class="border rounded">${tabla(["Fecha", "Acción", "KPI objetivo"], mias.map((a) => [`<span class="font-monospace">${esc(a.f)}</span>`, esc(a.t), chip(esc(a.k), "primary")]))}</div>`
+    : `<p class="nota"><i class="bi bi-inbox me-1"></i>Aún no hay acciones registradas para ${esc(vendedor.alias)}.</p>`;
 }
 function c7() {
   $("#acc-fecha").value = new Date().toISOString().slice(0, 10);
   $("#form-accion").addEventListener("submit", (e) => { e.preventDefault(); const t = $("#acc-texto").value.trim(); if (!t) return;
-    const todas = leer("ecomype-acciones", []); todas.push({ v: vendedor.alias, t, k: $("#acc-kpi").value, f: $("#acc-fecha").value }); guardar("ecomype-acciones", todas); $("#acc-texto").value = ""; pintarAcciones(); });
+    const todas = leer("ecomype-acciones", []); todas.push({ v: vendedor.alias, t, k: $("#acc-kpi").value, f: $("#acc-fecha").value }); guardar("ecomype-acciones", todas); $("#acc-texto").value = ""; pintarAcciones(); aviso("Acción registrada."); });
+  $("#ia-ver").onclick = () => { const c = $("#ia-clave"), ver = c.type === "password"; c.type = ver ? "text" : "password"; $("#ia-ver").innerHTML = `<i class="bi ${ver ? "bi-eye-slash" : "bi-eye"}"></i>`; };
 }
 
-/* ---------- arranque ---------- */
+/* ---------- navegación entre módulos (pestañas) ---------- */
+const ORDEN = ["c1", "c2", "c3", "c4", "c5", "c6", "c7"];
+const NOMBRES = ["Adquisición", "Preprocesamiento", "Rendimiento", "Predicción", "Explicación", "Recomendación", "Tablero"];
+function ir(t, arriba) {
+  const k = ORDEN.indexOf(t);
+  $$("nav.tabs button").forEach((b) => { const on = b.dataset.tab === t; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; if (on) b.classList.add("visto");
+    if (on) { const nav = b.closest("ul"); if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: nav.scrollLeft + b.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - b.offsetWidth) / 2, behavior: "smooth" }); } });
+  $$("section[data-panel]").forEach((s) => { s.hidden = s.dataset.panel !== t; });
+  $("#ctx-vendedor").hidden = k < 2;   // el vendedor en análisis solo importa de C3 a C7
+  $("#paso-actual").textContent = `Paso ${k + 1} de 7`; $("#paso-barra").style.width = `${(100 * (k + 1)) / 7}%`;
+  Object.values(graficos).forEach((g) => g.c.resize());   // los gráficos ocultos se redimensionan al mostrarse
+  if (arriba) window.scrollTo({ top: 0, behavior: "smooth" });
+}
 function pestanas() {
-  const ir = (t) => { $$("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === t)); $$("section[data-panel]").forEach((s) => s.hidden = s.dataset.panel !== t); 
-    Object.values(graficos).forEach((g) => g.c.resize()); };
-  $$("nav.tabs button").forEach((b) => b.onclick = () => ir(b.dataset.tab));
+  $$("section[data-panel]").forEach((s) => { const k = ORDEN.indexOf(s.dataset.panel), a = ORDEN[k - 1], z = ORDEN[k + 1];
+    s.insertAdjacentHTML("beforeend", `<nav class="d-flex justify-content-between gap-2 mt-4 pt-3 border-top" aria-label="Módulo anterior y siguiente">
+      ${a ? `<button class="btn btn-outline-secondary" type="button" data-ir="${a}"><i class="bi bi-arrow-left me-1"></i>${a.toUpperCase()} ${NOMBRES[k - 1]}</button>` : "<span></span>"}
+      ${z ? `<button class="btn btn-primary" type="button" data-ir="${z}">${z.toUpperCase()} ${NOMBRES[k + 1]}<i class="bi bi-arrow-right ms-1"></i></button>` : `<button class="btn btn-outline-primary" type="button" data-ir="c1"><i class="bi bi-arrow-repeat me-1"></i>Volver a C1</button>`}</nav>`); });
+  $$("nav.tabs button").forEach((b) => { b.onclick = () => ir(b.dataset.tab, true); });
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-ir]"); if (b) { e.preventDefault(); ir(b.dataset.ir, true); } });
+  // teclado: flechas para moverse entre pestañas
+  $("nav.tabs").addEventListener("keydown", (e) => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault();
+    const k = ORDEN.indexOf($("nav.tabs button[aria-selected='true']").dataset.tab), t = ORDEN[(k + d + 7) % 7]; ir(t); $(`nav.tabs button[data-tab='${t}']`).focus(); });
   ir("c1"); // la página siempre abre en C1 y se recorre en orden C1 → C7
 }
 function paso(modulo, fn) {
   try { fn(); } catch (e) {
     console.error(modulo, e);
-    const s = document.querySelector(`section[data-panel='${modulo}']`);
-    if (s) s.insertAdjacentHTML("afterbegin", `<p class="chip bad">Error en ${modulo.toUpperCase()}: ${esc(e.message)}</p>`);
+    const s = document.querySelector(`section[data-panel='${modulo}'] header`);
+    if (s) s.insertAdjacentHTML("afterend", `<div class="mb-3">${alerta(`Error en ${modulo.toUpperCase()}: ${esc(e.message)}`)}</div>`);
   }
 }
 (async function () {
   ["ecomype-tab", "ecomype-v", "ecomype-s"].forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} }); // estado de versiones anteriores
+  iniciarTema();
   try { D = window.DATOS || await (await fetch("datos.json")).json(); }
-  catch (e) { $("#cargando").textContent = "No se pudieron cargar los datos. Abre la página desde el enlace publicado o con un servidor local."; return; }
+  catch (e) { $("#cargando").innerHTML = alerta("No se pudieron cargar los datos. Abre la página desde el enlace publicado o con un servidor local."); return; }
   $("#cargando").hidden = true;
   MS = crearArboles(D.sesiones.arboles, D.sesiones.base_score); MV = crearArboles(D.mypes.arboles, D.mypes.base_score);
   const conCF = new Set(D.mypes.contrafactuales.map((c) => c.id));

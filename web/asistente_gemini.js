@@ -102,6 +102,9 @@ function aHTML(t) {
   return html + (lista ? "</ul>" : "");
 }
 
+// Mensaje de espera con un indicador giratorio de Bootstrap.
+const cargando = (t) => `<p class="nota mb-0 d-flex align-items-center gap-2"><span class="spinner-border spinner-border-sm" role="status"></span>${t}</p>`;
+
 // Conectar los controles de la interfaz (se llama una vez al iniciar la página).
 function iniciarAsistente(obtenerContexto) {
   const campo = document.querySelector("#ia-clave"), salida = document.querySelector("#ia-salida"), boton = document.querySelector("#ia-explicar");
@@ -110,8 +113,8 @@ function iniciarAsistente(obtenerContexto) {
   campo.addEventListener("change", () => { modelos = null; modelo = null; try { localStorage.setItem(CLAVE_LS, campo.value.trim()); } catch (e) {} });
   boton.addEventListener("click", async () => {
     const clave = campo.value.trim();
-    if (!clave) { salida.innerHTML = "<p class='nota'>Pega primero tu clave de API de Gemini (es gratuita en aistudio.google.com).</p>"; return; }
-    boton.disabled = true; salida.innerHTML = "<p class='nota'>Consultando a Gemini…</p>";
+    if (!clave) { salida.innerHTML = "<p class='nota mb-0'><i class='bi bi-key me-1'></i>Pega primero tu clave de API de Gemini (es gratuita en aistudio.google.com).</p>"; return; }
+    boton.disabled = true; salida.innerHTML = cargando("Consultando a Gemini…");
     try {
       modelos = modelos || await listarModelos(clave);
       const prompt = armarPrompt(obtenerContexto());
@@ -120,14 +123,14 @@ function iniciarAsistente(obtenerContexto) {
       const orden = modelo ? [modelo, ...modelos.filter((m) => m !== modelo)] : modelos;
       let texto = null, ultimo = null; const probados = [];
       for (const m of orden.slice(0, 12)) {
-        salida.innerHTML = `<p class='nota'>Consultando a Gemini (${m})…</p>`;
+        salida.innerHTML = cargando(`Consultando a Gemini (${m})…`);
         try { texto = await pedirExplicacion(clave, m, prompt); modelo = m; break; }
         catch (err) { ultimo = err; probados.push(m); if (![0, 404, 429, 500, 503].includes(err.estado)) throw err; }
       }
       if (texto === null) throw new Error(`${ultimo.message} Modelos probados: ${probados.join(", ")}.`);
-      salida.innerHTML = aHTML(texto) + `<p class="nota">Redactado por ${modelo} a partir de los resultados de XGBoost, SHAP y DiCE.</p>`;
+      salida.innerHTML = aHTML(texto) + `<p class="nota mb-0"><i class="bi bi-stars me-1"></i>Redactado por ${modelo} a partir de los resultados de XGBoost, SHAP y DiCE.</p>`;
     } catch (err) {
-      salida.innerHTML = `<p class="nota" style="color:var(--bad)">${String(err.message).replace(/</g, "&lt;")}</p>`;
+      salida.innerHTML = `<p class="text-danger small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>${String(err.message).replace(/</g, "&lt;")}</p>`;
     } finally { boton.disabled = false; }
   });
 }

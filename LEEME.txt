@@ -7,7 +7,7 @@ TECNOLOGÍAS DE IA USADAS
 
 USO RÁPIDO (sin instalar nada)
   Abrir el sistema publicado en https://klismann21.github.io/XIAMYPEML/  o, sin internet, abrir
-  web/index.html con doble clic (Chart.js y los datos van incluidos en la carpeta web).
+  web/index.html con doble clic (Bootstrap, Chart.js y los datos van incluidos en la carpeta web).
   Para la explicación con IA, pegar una clave de API de Gemini en la pestaña C7 (se crea gratis en
   https://aistudio.google.com/apikey). La clave se guarda solo en el navegador.
 
@@ -38,4 +38,6 @@ ESTRUCTURA
   web/ejemplo_sesiones.csv           ejemplo para probar la carga en C1 (sesiones de prueba de UCI)
   web/datos.json                     modelos XGBoost exportados, KPIs, contrafactuales y métricas
   web/datos.js                       lo mismo que datos.json, como script (permite abrir la página con doble clic)
-  web/vendor/chart.umd.js            Chart.js 4.4.1 (licencia MIT) incluido para no depender de un CDN
+  web/vendor/                        librerías de la interfaz incluidas para no depender de un CDN (todas con licencia MIT):
+                                     Bootstrap 5.3.3 (diseño, tema claro y oscuro, versión para celular),
+                                     Bootstrap Icons 1.11.3 (íconos) y Chart.js 4.4.1 (gráficos)

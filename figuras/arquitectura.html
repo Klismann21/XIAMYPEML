@@ -1,0 +1,52 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:"DejaVu Sans",Arial,sans-serif;background:#fff;color:#1f2937}
+.w{width:1500px;padding:26px 30px;box-sizing:border-box}
+h1{font-size:22px;margin:0 0 14px;text-align:center;color:#1e3a5f}
+.g{display:grid;grid-template-columns:150px 1fr 170px;gap:14px;align-items:stretch}
+.act{border:2px solid #c2410c;background:#fff4e6;border-radius:12px;padding:12px;text-align:center;font-size:14px;display:flex;flex-direction:column;justify-content:center}
+.act b{display:block;font-size:15px;color:#9a3412;margin-bottom:4px}
+.capas{display:flex;flex-direction:column;gap:10px}
+.capa{display:grid;grid-template-columns:190px 1fr;border-radius:12px;border:2px solid;overflow:hidden}
+.capa .t{padding:10px 12px;font-weight:700;font-size:15px;display:flex;flex-direction:column;justify-content:center}
+.capa .t small{font-weight:400;font-size:12.5px;margin-top:3px;color:#374151}
+.mods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:9px;background:#fff}
+.m{border:1.6px solid #94a3b8;border-radius:9px;padding:7px 9px;font-size:12.5px;line-height:1.35}
+.m b{display:block;font-size:13.5px;margin-bottom:2px}
+.m i{display:block;font-style:normal;color:#0f766e;font-size:12px;margin-top:3px}
+.p{border-color:#2563eb}.p .t{background:#e8f0fe;color:#1e40af}
+.x{border-color:#0f766e}.x .t{background:#e6f6f3;color:#115e59}
+.mo{border-color:#6d28d9}.mo .t{background:#f1ebfd;color:#5b21b6}
+.d{border-color:#4b5563}.d .t{background:#eef0f3;color:#1f2937}
+.fl{text-align:center;font-size:12.5px;color:#334155;margin:-3px 0}
+.fl span{background:#fff;border:1px solid #cbd5e1;border-radius:20px;padding:2px 10px}
+.pie{margin-top:12px;font-size:12.5px;color:#475569;text-align:center}
+.flecha{font-size:22px;color:#475569}
+</style></head><body><div class="w">
+
+<div class="g">
+ <div class="act"><b>Dueño de la MYPE</b>consulta el tablero, aplica acciones y registra resultados<div class="flecha">⇄</div><small>navegador web</small></div>
+ <div class="capas">
+  <div class="capa p"><div class="t">Presentación<small>C7 · interfaz web estática</small></div><div class="mods">
+   <div class="m"><b>Tablero de decisión (C7)</b>KPIs, probabilidad, factores y acciones por vendedor; registro de acciones; explicación en lenguaje simple con IA generativa<i>HTML5 · JavaScript · API de Gemini</i></div>
+   <div class="m"><b>Interfaces por módulo</b>una pestaña para cada componente C1–C7, con formularios y carga de CSV<i>JavaScript ES2020 · FileReader</i></div>
+   <div class="m"><b>Gráficos</b>barras, dispersión, histogramas y contribuciones<i>Chart.js 4.4.1</i></div></div></div>
+  <div class="fl"><span>▲ explicaciones · recomendaciones (JSON)</span></div>
+  <div class="capa x"><div class="t">Explicación y acción<small>C5 + C6</small></div><div class="mods">
+   <div class="m"><b>SHAP global (C5)</b>importancia media por variable en la prueba<i>Python · SHAP 0.54 (TreeExplainer)</i></div>
+   <div class="m"><b>SHAP local en vivo (C5)</b>contribución exacta de cada variable para la sesión o el vendedor elegido<i>TreeSHAP portado a JavaScript</i></div>
+   <div class="m"><b>Recomendación (C6)</b>contrafactuales con variables accionables y rangos factibles; simulador de escenarios<i>DiCE 0.12 (aleatorio) · JavaScript</i></div></div></div>
+  <div class="fl"><span>▲ modelos entrenados · árboles exportados · KPIs</span></div>
+  <div class="capa mo"><div class="t">Modelado<small>C3 + C4</small></div><div class="mods">
+   <div class="m"><b>Medición del rendimiento (C3)</b>KPIs por vendedor y trimestre, índice 0–100 y etiqueta alto/bajo<i>pandas 3.0 · NumPy 2.5</i></div>
+   <div class="m"><b>Predicción (C4)</b>regresión logística, Random Forest, HistGradientBoosting y XGBoost<i>scikit-learn 1.9 · XGBoost 3.4</i></div>
+   <div class="m"><b>Evaluación</b>Grid Search, CV estratificada K = 5 (por grupos en C3), umbral por F1, IC bootstrap<i>scikit-learn · joblib</i></div></div></div>
+  <div class="fl"><span>▲ dataset limpio e integrado</span></div>
+  <div class="capa d"><div class="t">Datos<small>C1 + C2</small></div><div class="mods">
+   <div class="m"><b>Capa 1: datos abiertos (C1)</b>UCI Online Shoppers (12 330 sesiones) y Olist (7 tablas, 99 441 pedidos)<i>CSV · pandas</i></div>
+   <div class="m"><b>Capa 2: datos de MYPES (C1)</b>exportaciones propias con consentimiento; lector y validador de CSV en el navegador<i>CSV · JavaScript</i></div>
+   <div class="m"><b>Preprocesamiento (C2)</b>duplicados, faltantes, fechas inconsistentes, log(1+x), One-Hot, escalado, integración<i>pandas · scikit-learn Pipeline</i></div></div></div>
+ </div>
+ <div class="act"><b>Analista de datos</b>ejecuta los scripts de Python, configura y valida modelos, exporta el JSON<div class="flecha">⇅</div><small>Python 3.13</small></div>
+</div>
+<div class="pie">Entrenamiento y explicación global fuera de línea (Python); predicción, SHAP local, simulación y tablero en el navegador, sin servidor propio; redacción en lenguaje simple con la API de Gemini.</div>
+</div></body></html>

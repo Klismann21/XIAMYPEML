@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XAI-EcoMYPE</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Mesa de trabajo de un analista: barra de módulos C1–C7 arriba, un panel por módulo, el vendedor elegido viaja entre C3 y C7 */
+:root {
+  --bg: #f4f6f3; --panel: #ffffff; --fg: #15241f; --muted: #5b6b64; --line: #d9e0dc;
+  --accent: #0e7c66; --accent-soft: #dff2ec; --warm: #b4531b; --warm-soft: #fbeadf;
+  --ok: #1d7a46; --bad: #b42318; --warn: #a15c07;
+  --c1: #0e7c66; --c2: #b4531b; --c3: #3d5a98; --c4: #8a6d1f;
+  --f-disp: "Archivo", "Segoe UI", system-ui, sans-serif; --f-body: "Inter", "Segoe UI", system-ui, sans-serif; --f-mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1714; --panel: #16211d; --fg: #e3ece8; --muted: #93a69e; --line: #2a3a34;
+  --accent: #3fc0a0; --accent-soft: #173a31; --warm: #ee8f55; --warm-soft: #3a2518;
+  --ok: #4cc283; --bad: #f2776c; --warn: #e5a54a; --c1: #3fc0a0; --c2: #ee8f55; --c3: #8ea8e8; --c4: #d9b85b; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1714; --panel: #16211d; --fg: #e3ece8; --muted: #93a69e; --line: #2a3a34;
+  --accent: #3fc0a0; --accent-soft: #173a31; --warm: #ee8f55; --warm-soft: #3a2518;
+  --ok: #4cc283; --bad: #f2776c; --warn: #e5a54a; --c1: #3fc0a0; --c2: #ee8f55; --c3: #8ea8e8; --c4: #d9b85b; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--f-body); }
+.envoltura { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1280px; margin: 0 auto; }
+header.app { padding-block: 18px 0; display: grid; gap: 12px }
+.marca { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px }
+h1 { font: 800 24px/1.1 var(--f-disp); margin: 0; letter-spacing: -.01em }
+h1 span { color: var(--accent) }
+.sub { color: var(--muted); font-size: 13px }
+nav.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: thin }
+nav.tabs button { font: 600 13px var(--f-body); color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 9px 12px; cursor: pointer; white-space: nowrap }
+nav.tabs button b { font: 600 11px var(--f-mono); color: var(--accent); margin-right: 6px }
+nav.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent) }
+nav.tabs button:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+main { padding-block: 18px 28px; display: grid; gap: 16px }
+.panel { display: grid; gap: 16px }
+.intro { color: var(--muted); max-width: 78ch; margin: 0 }
+h2 { font: 700 15px/1.3 var(--f-disp); margin: 0 0 10px; text-wrap: balance }
+h3 { font: 600 13.5px var(--f-body); margin: 0 0 6px }
+.caja { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0 }
+.rej { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) }
+.rej2 { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+.lat { display: grid; gap: 16px; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr) }
+@media (max-width: 860px) { .rej2, .lat { grid-template-columns: minmax(0, 1fr) } }
+.kpis { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; background: var(--panel) }
+.kpi .e { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em }
+.kpi .v { font: 600 20px var(--f-mono); font-variant-numeric: tabular-nums }
+.kpi .r { font-size: 12px; color: var(--muted) }
+.kpi.bien { border-left: 4px solid var(--ok) } .kpi.mal { border-left: 4px solid var(--bad) }
+.chip { display: inline-block; font: 600 12px var(--f-body); padding: 2px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent) }
+.chip.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad) }
+.chip.warm { background: var(--warm-soft); color: var(--warm) }
+.desplazable { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: 13px }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { font-weight: 600; color: var(--muted); font-size: 12px }
+td.n, th.n { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap }
+tr.mejor td { background: var(--accent-soft) }
+.form { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) }
+label.campo { display: grid; gap: 3px; font-size: 12px; color: var(--muted) }
+input, select { font: 13px var(--f-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; min-width: 0 }
+.botones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+button.b { font: 600 13px var(--f-body); border: 1px solid var(--accent); background: var(--accent); color: var(--panel); border-radius: 7px; padding: 7px 13px; cursor: pointer }
+button.b.sec { background: none; color: var(--accent) }
+.grafico { position: relative; height: 280px } .grafico.bajo { height: 220px }
+.prob { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap }
+.prob .v { font: 800 40px var(--f-disp); font-variant-numeric: tabular-nums }
+.barra { height: 10px; border-radius: 6px; background: var(--line); position: relative; overflow: hidden; margin-top: 6px }
+.barra i { position: absolute; inset: 0 auto 0 0; background: var(--accent) }
+.barra u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--fg) }
+.nota { font-size: 12.5px; color: var(--muted); margin: 0 }
+.lista { margin: 0; padding-left: 18px; display: grid; gap: 4px }
+.mono { font-family: var(--f-mono) }
+.slider { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 2px 10px; align-items: center; font-size: 12.5px }
+.slider input[type=range] { padding: 0; accent-color: var(--accent) }
+.slider output { font: 600 12.5px var(--f-mono); text-align: right }
+footer.pie { padding-block: 10px 24px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line) }
+.drop { border: 2px dashed var(--line); border-radius: 10px; padding: 16px; text-align: center; color: var(--muted) }
+.drop.sobre { border-color: var(--accent); background: var(--accent-soft) }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
+</style>
+</head>
+<body>
+
+<div class="envoltura">
+<header class="app">
+  <div class="marca"><h1>XAI-<span>EcoMYPE</span></h1><span class="sub">Prototipo de apoyo a la decisión para MYPES que venden en línea · UNMSM-FISI · Inteligencia Artificial 2026</span></div>
+  <nav class="tabs" aria-label="Módulos">
+    <button data-tab="c1"><b>C1</b>Adquisición</button><button data-tab="c2"><b>C2</b>Preprocesamiento</button>
+    <button data-tab="c3"><b>C3</b>Rendimiento</button><button data-tab="c4"><b>C4</b>Predicción</button>
+    <button data-tab="c5"><b>C5</b>Explicación</button><button data-tab="c6"><b>C6</b>Recomendación</button>
+    <button data-tab="c7"><b>C7</b>Tablero</button>
+  </nav>
+</header>
+
+<main>
+  <p id="cargando" class="nota">Cargando modelos y datos…</p>
+
+  <section data-panel="c1" class="panel" hidden>
+    <p class="intro">C1 reúne los datos en dos capas. La capa 1 son datos abiertos para desarrollar y validar el modelo; la capa 2 son las exportaciones de una MYPE, que se cargan aquí y se procesan en el navegador sin salir del equipo.</p>
+    <div class="rej" id="c1-fuentes"></div>
+    <div class="caja">
+      <h2>Capa 2: cargar sesiones de una tienda (CSV)</h2>
+      <div class="drop" id="drop"><p>Arrastra un CSV con las columnas de sesión (formato UCI Online Shoppers) o elige el archivo.</p>
+        <div class="botones" style="justify-content:center"><input type="file" id="archivo" accept=".csv,text/csv" style="max-width:300px"><button class="b sec" id="usar-ejemplo">Usar 200 sesiones de ejemplo</button></div></div>
+      <div id="c1-validacion" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section data-panel="c2" class="panel" hidden>
+    <p class="intro">C2 limpia e integra los datos antes de entrenar. Aquí se ve qué se encontró y qué se hizo en cada fuente.</p>
+    <div class="rej2">
+      <div class="caja"><h2>Sesiones (UCI): revisión y limpieza</h2><div id="c2-uci" class="desplazable"></div></div>
+      <div class="caja"><h2>Pedidos y vendedores (Olist): integración y limpieza</h2><div id="c2-olist" class="desplazable"></div></div>
+    </div>
+    <div class="rej2">
+      <div class="caja"><h2>Transformaciones aplicadas</h2><ol class="lista" id="c2-pasos"></ol></div>
+      <div class="caja"><h2>Desbalance de clases y partición</h2><div class="grafico bajo"><canvas id="g-balance"></canvas></div></div>
+    </div>
+  </section>
+
+  <section data-panel="c3" class="panel" hidden>
+    <p class="intro">C3 mide el rendimiento de cada vendedor por trimestre con seis KPIs, los combina en un índice de 0 a 100 (promedio de percentiles dentro del trimestre) y marca el rendimiento como alto cuando el índice alcanza la mediana de su grupo.</p>
+    <div class="caja botones"><label class="campo" style="min-width:220px">Vendedor (MYPE)<select id="sel-vendedor"></select></label><label class="campo" style="min-width:140px">Trimestre<select id="sel-trim"></select></label><span id="c3-etq"></span></div>
+    <div class="kpis" id="c3-kpis"></div>
+    <div class="rej2">
+      <div class="caja"><h2>Índice de rendimiento del vendedor por trimestre</h2><div class="grafico bajo"><canvas id="g-trayectoria"></canvas></div></div>
+      <div class="caja"><h2>Posición frente a los vendedores del mismo trimestre</h2><div class="grafico bajo"><canvas id="g-dist"></canvas></div></div>
+    </div>
+  </section>
+
+  <section data-panel="c4" class="panel" hidden>
+    <p class="intro">C4 predice dos cosas: si una sesión terminará en compra y si un vendedor tendrá rendimiento alto el trimestre siguiente. Ambas predicciones las calculan en vivo los árboles XGBoost exportados del entrenamiento en Python.</p>
+    <div class="lat">
+      <div class="caja"><h2>Sesión a evaluar</h2><div class="botones" style="margin-bottom:8px"><button class="b sec" id="ses-otra">Otra sesión de prueba</button></div><form id="form-sesion" class="form"></form></div>
+      <div class="panel">
+        <div class="caja"><h2>Probabilidad de compra en la sesión</h2><div id="ses-res"></div></div>
+        <div class="caja"><h2>Vendedor seleccionado: rendimiento alto el próximo trimestre</h2><div id="ven-res"></div></div>
+      </div>
+    </div>
+    <div class="caja"><h2>Comparación de modelos en la prueba</h2><div class="botones" style="margin-bottom:8px"><select id="sel-esc" style="max-width:420px"></select></div><div id="c4-tabla" class="desplazable"></div><p class="nota" id="c4-nota"></p></div>
+  </section>
+
+  <section data-panel="c5" class="panel" hidden>
+    <p class="intro">C5 explica las predicciones con SHAP. La explicación global ordena las variables por su efecto medio; la local muestra cuánto sube o baja cada variable la predicción del caso elegido. Son asociaciones del modelo, no causas.</p>
+    <div class="rej2">
+      <div class="caja"><h2>Sesión actual: contribución de cada variable (log-odds)</h2><div class="grafico"><canvas id="g-shap-ses"></canvas></div><p class="nota" id="shap-ses-nota"></p></div>
+      <div class="caja"><h2>Vendedor actual: contribución de cada variable (log-odds)</h2><div class="grafico"><canvas id="g-shap-ven"></canvas></div><p class="nota" id="shap-ven-nota"></p></div>
+    </div>
+    <div class="rej2">
+      <div class="caja"><h2>Importancia global en sesiones (|SHAP| medio)</h2><div class="grafico"><canvas id="g-shap-g1"></canvas></div></div>
+      <div class="caja"><h2>Importancia global en vendedores (|SHAP| medio)</h2><div class="grafico"><canvas id="g-shap-g2"></canvas></div></div>
+    </div>
+  </section>
+
+  <section data-panel="c6" class="panel" hidden>
+    <p class="intro">C6 busca el cambio más pequeño, en variables que el vendedor controla y dentro de rangos realistas, que llevaría su predicción a rendimiento alto. Los contrafactuales se generaron con DiCE; el simulador recalcula la probabilidad en vivo.</p>
+    <div class="lat">
+      <div class="caja"><h2>Simulador de acciones</h2><div id="sliders" style="display:grid;gap:10px"></div><div class="botones" style="margin-top:10px"><button class="b sec" id="restablecer">Restablecer</button></div></div>
+      <div class="panel">
+        <div class="caja"><h2>Probabilidad con los cambios</h2><div id="sim-res"></div></div>
+        <div class="caja"><h2>Contrafactuales DiCE para este vendedor</h2><div id="cf-tabla" class="desplazable"></div></div>
+      </div>
+    </div>
+    <div class="caja"><h2>Evaluación de los contrafactuales en la prueba</h2><div class="kpis" id="cf-eval"></div></div>
+  </section>
+
+  <section data-panel="c7" class="panel" hidden>
+    <p class="intro">C7 resume para el dueño de la MYPE lo que necesita para decidir, y lleva el registro de las acciones aplicadas para el seguimiento del trimestre siguiente.</p>
+    <div class="caja"><div id="t-cabecera"></div></div>
+    <div class="rej">
+      <div class="caja"><h2>Qué explica la predicción</h2><ul class="lista" id="t-factores"></ul></div>
+      <div class="caja"><h2>Acciones recomendadas</h2><ul class="lista" id="t-acciones"></ul></div>
+      <div class="caja"><h2>Seguimiento (trimestre siguiente observado)</h2><div id="t-seguimiento"></div></div>
+    </div>
+    <div class="caja"><h2>Registro de acciones aplicadas</h2>
+      <form id="form-accion" class="form"><label class="campo">Acción<input id="acc-texto" required placeholder="p. ej., despachar en 24 h"></label><label class="campo">KPI objetivo<select id="acc-kpi"><option>puntualidad</option><option>tiempo de entrega</option><option>valoración</option><option>reseñas negativas</option><option>recompra</option><option>cancelación</option></select></label><label class="campo">Fecha<input id="acc-fecha" type="date"></label><label class="campo">&nbsp;<button class="b" type="submit">Registrar</button></label></form>
+      <div id="acc-lista" class="desplazable" style="margin-top:10px"></div><p class="nota">El registro se guarda solo en este navegador.</p></div>
+    <div class="caja"><h2>Explicación en lenguaje simple (IA generativa · API de Gemini)</h2>
+      <p class="nota" style="margin-bottom:8px">Gemini redacta para el dueño de la MYPE lo que calcularon XGBoost, SHAP y DiCE para este vendedor. Solo se envían sus indicadores, factores y acciones; ningún dato personal.</p>
+      <div class="botones"><label class="campo" style="flex:1;min-width:220px">Clave de API de Gemini<input id="ia-clave" type="password" autocomplete="off" placeholder="AIza…"></label><label class="campo">&nbsp;<button class="b" id="ia-explicar" type="button">Explicar con IA</button></label></div>
+      <div id="ia-salida" style="margin-top:10px"></div></div>
+  </section>
+</main>
+<footer class="pie">Modelos entrenados en Python (scikit-learn, XGBoost, SHAP, DiCE; semilla 42) y explicación en lenguaje simple con la API de Gemini con UCI Online Shoppers Purchasing Intention (12 330 sesiones) y Brazilian E-Commerce Public Dataset by Olist (99 441 pedidos). Los vendedores de Olist se usan como aproximación de MYPES; la validación con MYPES de Lima está pendiente.</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="asistente_gemini.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const num = (v, d = 3) => v == null || Number.isNaN(+v) ? "–" : (+v).toFixed(d);
+const pct = (v, d = 1) => v == null ? "–" : (100 * v).toFixed(d) + " %";
+const ent = (v) => Math.round(v).toLocaleString("es-PE");
+const tok = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const leer = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+function tabla(cab, filas, opts = {}) {
+  const n = opts.num || [];
+  return `<table><thead><tr>${cab.map((c, i) => `<th class="${n.includes(i) ? "n" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${filas.map((f, j) =>
+    `<tr class="${opts.mejor === j ? "mejor" : ""}">${f.map((c, i) => `<td class="${n.includes(i) ? "n" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+const graficos = {};
+function grafico(id, cfg) {
+  const fn = typeof cfg === "function" ? cfg : () => cfg;
+  graficos[id]?.c.destroy();
+  Chart.defaults.color = tok("--muted"); Chart.defaults.borderColor = tok("--line"); Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+  const c = new Chart(document.getElementById(id), Object.assign({ options: {} }, fn()));
+  c.options.maintainAspectRatio = false; c.update(); graficos[id] = { c, fn };
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => Object.keys(graficos).forEach((id) => grafico(id, graficos[id].fn)));
+new MutationObserver(() => Object.keys(graficos).forEach((id) => grafico(id, graficos[id].fn))).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+/* ---------- XGBoost en el navegador con TreeSHAP exacto (Lundberg et al., 2020) ---------- */
+function crearArboles(arboles, baseScore) {
+  const base = Math.log(baseScore / (1 - baseScore));
+  // XGBoost guarda los umbrales en precisión simple; el JSON los imprime redondeados, así que se vuelven a llevar a float32
+  const f32 = (n) => { if (n.l === undefined) { n.t = Math.fround(n.t); Object.values(n.h).forEach(f32); } };
+  arboles.forEach(f32);
+  const hijo = (n, x) => { const v = x[n.f]; const id = Number.isNaN(v) ? n.m : (v < n.t ? n.y : Object.keys(n.h).find((k) => +k !== n.y)); return n.h[String(id)]; };
+  function margen(x) { let s = base; for (const t of arboles) { let n = t; while (n.l === undefined) n = hijo(n, x); s += n.l; } return s; }
+  function extend(m, pz, po, pi) { const l = m.length; m.push({ d: pi, z: pz, o: po, w: l === 0 ? 1 : 0 });
+    for (let i = l - 1; i >= 0; i--) { m[i + 1].w += po * m[i].w * (i + 1) / (l + 1); m[i].w = pz * m[i].w * (l - i) / (l + 1); } }
+  function unwind(m, i) { const l = m.length - 1; let n = m[l].w;
+    for (let j = l - 1; j >= 0; j--) { if (m[i].o !== 0) { const t = m[j].w; m[j].w = n * (l + 1) / ((j + 1) * m[i].o); n = t - m[j].w * m[i].z * (l - j) / (l + 1); } else m[j].w = m[j].w * (l + 1) / (m[i].z * (l - j)); }
+    for (let j = i; j < l; j++) { m[j].d = m[j + 1].d; m[j].z = m[j + 1].z; m[j].o = m[j + 1].o; } m.pop(); }
+  function unwoundSum(m, i) { const l = m.length - 1; let total = 0;
+    if (m[i].o !== 0) { let n = m[l].w; for (let j = l - 1; j >= 0; j--) { const t = n * (l + 1) / ((j + 1) * m[i].o); total += t; n = m[j].w - t * m[i].z * (l - j) / (l + 1); } }
+    else for (let j = l - 1; j >= 0; j--) total += m[j].w * (l + 1) / (m[i].z * (l - j)); return total; }
+  function recorrer(nodo, m, pz, po, pi, x, phi) { m = m.map((e) => ({ ...e })); extend(m, pz, po, pi);
+    if (nodo.l !== undefined) { for (let i = 1; i < m.length; i++) phi[m[i].d] += unwoundSum(m, i) * (m[i].o - m[i].z) * nodo.l; return; }
+    const cal = hijo(nodo, x), fri = Object.values(nodo.h).find((h) => h !== cal); let iz = 1, io = 1;
+    const k = m.findIndex((e, i) => i > 0 && e.d === nodo.f); if (k > 0) { iz = m[k].z; io = m[k].o; unwind(m, k); }
+    recorrer(cal, m, iz * cal.c / nodo.c, io, nodo.f, x, phi); recorrer(fri, m, iz * fri.c / nodo.c, 0, nodo.f, x, phi); }
+  const esperado = (n) => n.l !== undefined ? n.l : Object.values(n.h).reduce((s, h) => s + esperado(h) * h.c, 0) / n.c;
+  function shap(x) { const phi = new Array(x.length + 1).fill(0); for (const t of arboles) { recorrer(t, [], 1, 1, -1, x, phi); phi[x.length] += esperado(t); } phi[x.length] += base; return phi; }
+  return { prob: (x) => 1 / (1 + Math.exp(-margen(x))), margen, shap };
+}
+
+/* ---------- modelo de sesiones (escenario 1) ---------- */
+const ETQ_SES = { Administrative: "Páginas administrativas", Administrative_Duration: "Tiempo en administrativas (s)", Informational: "Páginas informativas",
+  Informational_Duration: "Tiempo en informativas (s)", ProductRelated: "Páginas de producto", ProductRelated_Duration: "Tiempo en productos (s)", PageValues: "Valor de página (PageValues)",
+  BounceRates: "Tasa de rebote", ExitRates: "Tasa de salida", SpecialDay: "Cercanía a fecha especial", Weekend: "Fin de semana", Month: "Mes", OperatingSystems: "Sistema operativo",
+  Browser: "Navegador", Region: "Región", TrafficType: "Tipo de tráfico", VisitorType: "Tipo de visitante" };
+function vectorSesion(S, f) {
+  const x = [];
+  for (const c of S.log) x.push(Math.log1p(+f[c]));
+  for (const c of S.lin) x.push(c === "Weekend" ? (f[c] === true || f[c] === 1 || f[c] === "1" || String(f[c]).toLowerCase() === "true" ? 1 : 0) : +f[c]);
+  for (const c of S.cats) { const v = String(f[c.col]); for (const q of c.frecuentes) x.push(v === q ? 1 : 0); if (c.hay_otros) x.push(c.frecuentes.includes(v) ? 0 : 1); }
+  return x.map(Math.fround);
+}
+function agruparSesion(S, phi) {
+  const g = {};
+  S.nombres.forEach((n, i) => { const b = S.cats.map((c) => c.col).find((c) => n.startsWith(c + "_")) || n; g[b] = (g[b] || 0) + phi[i]; });
+  return g;
+}
+
+/* ---------- estado ---------- */
+let D, MS, MV, sesion, vendedor, contextoC7;
+const ACC = { dias_despacho: ["Días hasta entregar al transportista", 0.1], plazo_prometido: ["Plazo de entrega prometido (días)", 0.5], ratio_flete: ["Flete / precio", 0.01],
+  precio_medio: ["Precio medio del ítem (R$)", 1], fotos_medias: ["Fotos por producto", 0.1], desc_media: ["Caracteres de la descripción", 10] };
+const ETQ_V = { n_pedidos: "Pedidos del trimestre", ticket: "Ticket promedio", precio_medio: "Precio medio", ratio_flete: "Flete / precio", dias_aprobacion: "Días de aprobación del pago",
+  dias_despacho: "Días hasta despachar", plazo_prometido: "Plazo prometido", fotos_medias: "Fotos por producto", desc_media: "Largo de la descripción", nombre_medio: "Largo del nombre",
+  peso_medio: "Peso medio (kg)", n_categorias: "Categorías vendidas", cuotas_medias: "Cuotas de pago", pct_boleto: "% pagos con boleto", pct_interestatal: "% envíos a otro estado",
+  vendedor_sp: "Vendedor en São Paulo", antiguedad_trim: "Antigüedad (trimestres)", valoracion: "Valoración media", pct_negativas: "% reseñas negativas", puntualidad: "Puntualidad",
+  tiempo_entrega: "Tiempo de entrega (días)", cancelacion: "Cancelación", recompra: "Recompra", indice: "Índice de rendimiento actual" };
+const KPI_DEF = [["valoracion", "Valoración", (v) => num(v, 2) + " / 5", 1], ["pct_negativas", "Reseñas 1–2", (v) => pct(v), -1], ["puntualidad", "Puntualidad", (v) => pct(v), 1],
+  ["tiempo_entrega", "Tiempo de entrega", (v) => num(v, 1) + " d", -1], ["cancelacion", "Cancelación", (v) => pct(v), -1], ["recompra", "Recompra", (v) => pct(v), 1],
+  ["ticket", "Ticket promedio", (v) => "R$ " + num(v, 0), 0], ["n_pedidos", "Pedidos", (v) => ent(v), 0]];
+const vecV = (v) => D.mypes.variables.map((k) => Math.fround(+v[k]));
+
+/* ---------- C1 ---------- */
+function c1() {
+  const R1 = D.sesiones.resultados.limpieza, R2 = D.mypes.resultados.limpieza;
+  $("#c1-fuentes").innerHTML = `
+    <div class="caja"><h2>UCI Online Shoppers Purchasing Intention</h2><p class="nota">Sakar y Kastro (2018). Sesiones de una tienda en línea durante un año; una fila por sesión.</p>
+      <div class="kpis" style="margin-top:10px"><div class="kpi"><div class="e">Sesiones</div><div class="v">${ent(R1.filas_iniciales)}</div></div><div class="kpi"><div class="e">Variables</div><div class="v">17 + 1</div></div><div class="kpi"><div class="e">Con compra</div><div class="v">${pct(1908 / R1.filas_iniciales)}</div></div></div></div>
+    <div class="caja"><h2>Brazilian E-Commerce Public Dataset (Olist)</h2><p class="nota">Pedidos de un marketplace brasileño, 2016–2018, en siete tablas relacionadas.</p>
+      <div class="kpis" style="margin-top:10px"><div class="kpi"><div class="e">Pedidos</div><div class="v">${ent(R2.pedidos.filas)}</div></div><div class="kpi"><div class="e">Vendedores</div><div class="v">${ent(R2.vendedores.filas)}</div></div><div class="kpi"><div class="e">Reseñas</div><div class="v">${ent(R2.resenas.filas)}</div></div></div></div>`;
+  const drop = $("#drop");
+  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("sobre"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("sobre"));
+  drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("sobre"); if (e.dataTransfer.files[0]) leerArchivo(e.dataTransfer.files[0]); });
+  $("#archivo").addEventListener("change", (e) => e.target.files[0] && leerArchivo(e.target.files[0]));
+  $("#usar-ejemplo").onclick = () => validarFilas(D.sesiones.ejemplos.map((r) => ({ ...r })), "200 sesiones de prueba (ejemplo)");
+  validarFilas(D.sesiones.ejemplos.map((r) => ({ ...r })), "200 sesiones de prueba (ejemplo)");
+}
+function parsearCSV(texto) {
+  const filas = []; let f = [], c = "", q = false;
+  for (let i = 0; i < texto.length; i++) { const ch = texto[i];
+    if (q) { if (ch === '"') { if (texto[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+    else if (ch === '"') q = true; else if (ch === ",") { f.push(c); c = ""; } else if (ch === "\n" || ch === "\r") { if (ch === "\r" && texto[i + 1] === "\n") i++; f.push(c); filas.push(f); f = []; c = ""; } else c += ch; }
+  if (c !== "" || f.length) { f.push(c); filas.push(f); }
+  const cab = filas.shift().map((h) => h.replace(/^﻿/, "").trim());
+  return filas.filter((r) => r.length > 1).map((r) => Object.fromEntries(cab.map((h, i) => [h, r[i]])));
+}
+function leerArchivo(file) {
+  const fr = new FileReader();
+  fr.onload = () => { try { validarFilas(parsearCSV(fr.result), file.name); } catch (e) { $("#c1-validacion").innerHTML = `<p class="chip bad">No se pudo leer el archivo: ${esc(e.message)}</p>`; } };
+  fr.readAsText(file);
+}
+function validarFilas(filas, nombre) {
+  const S = D.sesiones, req = [...S.log, ...S.lin, ...S.cats.map((c) => c.col)];
+  const cols = Object.keys(filas[0] || {}), faltan = req.filter((c) => !cols.includes(c));
+  if (faltan.length) { $("#c1-validacion").innerHTML = `<p><span class="chip bad">Faltan columnas</span> ${esc(faltan.join(", "))}. El archivo debe tener las columnas del formato UCI.</p>`; return; }
+  const vistos = new Set(); let dup = 0, falt = 0, rango = 0; const validas = [];
+  for (const r of filas) {
+    const clave = req.map((c) => r[c]).join("|"); if (vistos.has(clave)) { dup++; continue; } vistos.add(clave);
+    if (req.some((c) => r[c] === undefined || r[c] === "")) { falt++; continue; }
+    if ([...S.log, "BounceRates", "ExitRates"].some((c) => +r[c] < 0 || Number.isNaN(+r[c])) || +r.BounceRates > 1 || +r.ExitRates > 1) { rango++; continue; }
+    validas.push(r);
+  }
+  const p = validas.map((r) => MS.prob(vectorSesion(S, r))), u = S.umbral, pos = p.filter((v) => v >= u).length;
+  const tieneY = cols.includes("Revenue"); const real = tieneY ? validas.filter((r) => String(r.Revenue) === "1" || String(r.Revenue).toLowerCase() === "true").length : null;
+  const orden = validas.map((r, i) => [r, p[i]]).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  $("#c1-validacion").innerHTML = `<p><span class="chip">${esc(nombre)}</span> ${ent(filas.length)} filas leídas · ${dup} duplicadas · ${falt} con faltantes · ${rango} fuera de rango · <b>${ent(validas.length)} válidas</b></p>
+    <div class="kpis" style="margin:10px 0"><div class="kpi"><div class="e">Compra predicha (umbral ${num(u, 2)})</div><div class="v">${pct(pos / validas.length)}</div></div>
+    <div class="kpi"><div class="e">Probabilidad media</div><div class="v">${pct(p.reduce((a, b) => a + b, 0) / p.length)}</div></div>${tieneY ? `<div class="kpi"><div class="e">Compra real</div><div class="v">${pct(real / validas.length)}</div></div>` : ""}</div>
+    <h3>Sesiones con mayor probabilidad de compra</h3><div class="desplazable">${tabla(["Páginas de producto", "Tiempo en productos (s)", "Valor de página", "Tasa de salida", "Visitante", "Mes", "Probabilidad"],
+      orden.map(([r, v]) => [ent(+r.ProductRelated), ent(+r.ProductRelated_Duration), num(+r.PageValues, 1), num(+r.ExitRates, 3), esc(r.VisitorType === "Returning_Visitor" ? "recurrente" : r.VisitorType === "New_Visitor" ? "nuevo" : "otro"), esc(r.Month), pct(v)]), { num: [0, 1, 2, 3, 6] })}</div>`;
+}
+
+/* ---------- C2 ---------- */
+function c2() {
+  const L = D.sesiones.resultados.limpieza, P = D.sesiones.resultados.particion, O = D.mypes.resultados.limpieza, R2 = D.mypes.resultados;
+  $("#c2-uci").innerHTML = tabla(["Revisión", "Resultado"], [["Filas iniciales", ent(L.filas_iniciales)], ["Valores faltantes", ent(L.faltantes)], ["Filas duplicadas exactas (eliminadas)", ent(L.duplicados_exactos)],
+    ["…de ellas, sesiones sin actividad", ent(L.duplicados_sin_actividad)], ["Valores negativos o tasas fuera de [0, 0.2]", ent(L.valores_negativos + L["tasas_fuera_de_0_0.2"])], ["Filas finales", ent(L.filas_finales)], ["Sesiones con compra", `${ent(L.compras)} (${pct(L.tasa_compra)})`]], { num: [1] });
+  $("#c2-olist").innerHTML = tabla(["Revisión", "Resultado"], [["Filas duplicadas en las 7 tablas", ent(Object.values(O).reduce((s, t) => s + (t.duplicados || 0), 0))], ["Pedidos con más de una reseña (promediadas)", ent(O.resenas.pedidos_con_varias_resenas)],
+    ["Productos sin descripción (imputados con la mediana)", ent(O.productos.sin_descripcion)], ["Registros pedido-vendedor integrados", ent(O.integrado.pedido_vendedor)], ["Fechas inconsistentes (descartadas en el KPI)", ent(O.integrado.fechas_inconsistentes)],
+    ["Vendedor-trimestres con ≥ 5 pedidos", ent(R2.vendedor_trimestres)], ["Pares trimestre t → t+1", ent(R2.pares)]], { num: [1] });
+  $("#c2-pasos").innerHTML = ["Eliminar duplicados exactos y revisar faltantes y rangos.", "Integrar pedidos, ítems, productos, reseñas, pagos, clientes y vendedores por sus claves.",
+    "Transformar con log(1 + x) los conteos y duraciones sesgados.", "Codificar con One-Hot las variables categóricas; las categorías con menos de 1 % se agrupan.",
+    "Estandarizar las variables numéricas solo para la regresión logística.", "Ajustar todo dentro de un Pipeline, solo con el entrenamiento, para evitar fuga de información.",
+    "Compensar el desbalance con pesos de clase (class_weight, scale_pos_weight)."].map((t) => `<li>${t}</li>`).join("");
+  grafico("g-balance", () => ({ type: "bar", data: { labels: ["Sesiones: entren.", "Sesiones: prueba", "Vendedores: entren.", "Vendedores: prueba"],
+    datasets: [{ label: "Positivos", data: [P.compras_entrenamiento, P.compras_prueba, R2.particion.altos_entrenamiento, R2.particion.altos_prueba], backgroundColor: tok("--c1") },
+      { label: "Negativos", data: [P.entrenamiento - P.compras_entrenamiento, P.prueba - P.compras_prueba, R2.particion.entrenamiento - R2.particion.altos_entrenamiento, R2.particion.prueba - R2.particion.altos_prueba], backgroundColor: tok("--line") }] },
+    options: { scales: { x: { stacked: true }, y: { stacked: true } } } }));
+}
+
+/* ---------- C3 ---------- */
+function c3() {
+  const vs = D.mypes.vendedores;
+  $("#sel-vendedor").innerHTML = vs.map((v, i) => `<option value="${i}">${esc(v.alias)} · ${esc(v.trimestre)}${v.marca ? " ★" : ""}</option>`).join("");
+  $("#sel-vendedor").onchange = () => { vendedor = vs[+$("#sel-vendedor").value]; guardar("ecomype-v", +$("#sel-vendedor").value); pintarVendedor(); };
+  $("#sel-trim").onchange = pintarC3;
+}
+function historialDe(alias) { return D.mypes.historial.filter((h) => h.alias === alias).sort((a, b) => a.trimestre.localeCompare(b.trimestre)); }
+function pintarC3() {
+  const h = historialDe(vendedor.alias), t = $("#sel-trim").value || vendedor.trimestre, f = h.find((r) => r.trimestre === t) || h[h.length - 1];
+  const grupo = D.mypes.historial.filter((r) => r.trimestre === f.trimestre);
+  const med = (k) => { const a = grupo.map((r) => r[k]).filter((v) => v != null).sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
+  $("#c3-etq").innerHTML = `<span class="chip ${f.alto ? "" : "bad"}">${f.alto ? "Rendimiento alto" : "Rendimiento bajo"}</span> <span class="mono">índice ${num(f.indice, 1)}</span> <span class="nota">mediana del trimestre ${num(med("indice"), 1)} · ${grupo.length} vendedores</span>`;
+  $("#c3-kpis").innerHTML = KPI_DEF.map(([k, e, fmt, s]) => { const m = med(k), bien = s === 0 ? "" : (s * (f[k] - m) >= 0 ? "bien" : "mal");
+    return `<div class="kpi ${bien}"><div class="e">${e}</div><div class="v">${fmt(f[k])}</div><div class="r">mediana ${fmt(m)}</div></div>`; }).join("");
+  grafico("g-trayectoria", () => ({ type: "line", data: { labels: h.map((r) => r.trimestre), datasets: [{ label: "Índice", data: h.map((r) => r.indice), borderColor: tok("--accent"), backgroundColor: tok("--accent"), pointRadius: h.map((r) => r.trimestre === f.trimestre ? 6 : 3), tension: .25 },
+    { label: "Umbral (mediana)", data: h.map((r) => { const a = D.mypes.historial.filter((q) => q.trimestre === r.trimestre).map((q) => q.indice).sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; }), borderColor: tok("--warm"), borderDash: [5, 4], pointRadius: 0 }] },
+    options: { scales: { y: { min: 0, max: 100 } } } }));
+  const b = 20, cuenta = new Array(b).fill(0); grupo.forEach((r) => cuenta[Math.min(b - 1, Math.floor(r.indice / (100 / b)))]++);
+  const iv = Math.min(b - 1, Math.floor(f.indice / (100 / b)));
+  grafico("g-dist", () => ({ type: "bar", data: { labels: cuenta.map((_, i) => `${i * 5}–${i * 5 + 5}`), datasets: [{ data: cuenta, backgroundColor: cuenta.map((_, i) => i === iv ? tok("--warm") : tok("--c1") + "99") }] },
+    options: { plugins: { legend: { display: false }, subtitle: { display: true, text: `${f.trimestre}: barra naranja = este vendedor` } }, scales: { x: { title: { display: true, text: "Índice de rendimiento" } }, y: { title: { display: true, text: "Vendedores" } } } } }));
+}
+
+/* ---------- C4 / C5 ---------- */
+const CAMPOS_SES = ["ProductRelated", "ProductRelated_Duration", "PageValues", "BounceRates", "ExitRates", "Administrative", "Administrative_Duration", "Informational", "Informational_Duration", "SpecialDay", "Month", "VisitorType", "Weekend", "OperatingSystems", "Browser", "Region", "TrafficType"];
+function c4() {
+  const S = D.sesiones, opciones = (col) => S.cats.find((c) => c.col === col).frecuentes;
+  $("#form-sesion").innerHTML = CAMPOS_SES.map((c) => {
+    const cat = S.cats.find((q) => q.col === c);
+    if (cat) return `<label class="campo">${ETQ_SES[c]}<select id="s-${c}">${opciones(c).map((o) => `<option>${esc(o)}</option>`).join("")}${cat.hay_otros ? '<option value="otro">otro</option>' : ""}</select></label>`;
+    if (c === "Weekend") return `<label class="campo">${ETQ_SES[c]}<select id="s-${c}"><option value="0">no</option><option value="1">sí</option></select></label>`;
+    return `<label class="campo">${ETQ_SES[c]}<input id="s-${c}" type="number" step="any" min="0"></label>`;
+  }).join("");
+  $("#form-sesion").addEventListener("input", leerSesion);
+  let k = leer("ecomype-s", 0); $("#ses-otra").onclick = () => { k = (k + 1) % S.ejemplos.length; guardar("ecomype-s", k); cargarSesion(S.ejemplos[k]); };
+  cargarSesion(S.ejemplos[k % S.ejemplos.length]);
+  const esc4 = [["sesiones", "S1", "Sesiones · S1: todas las variables (12 205 sesiones)"], ["sesiones", "S2", "Sesiones · S2: sin PageValues (predicción temprana)"], ["sesiones", "S3", "Sesiones · S3: temporal (feb–oct → nov–dic)"], ["mypes", "modelos", "Vendedores · rendimiento alto en t+1 (prueba 2018)"]];
+  $("#sel-esc").innerHTML = esc4.map((e, i) => `<option value="${i}">${e[2]}</option>`).join("");
+  const pintar = () => { const [a, b] = esc4[+$("#sel-esc").value], R = D[a].resultados[b], ms = Object.keys(R);
+    const f1 = ms.map((m) => R[m].prueba_umbral.f1), j = f1.indexOf(Math.max(...f1));
+    $("#c4-tabla").innerHTML = tabla(["Modelo", "F1 (CV)", "Umbral", "F1", "IC 95 % F1", "ROC-AUC", "PR-AUC", "Precisión", "Recall"], ms.map((m) => { const r = R[m], p = r.prueba_umbral;
+      return [esc(m), num(r.f1_cv), num(p.umbral, 2), num(p.f1), `${num(r.ic95_umbral.f1[0])}–${num(r.ic95_umbral.f1[1])}`, num(p.roc_auc), num(p.pr_auc), num(p.precision), num(p.recall)]; }), { num: [1, 2, 3, 4, 5, 6, 7, 8], mejor: j });
+    $("#c4-nota").textContent = a === "mypes" ? `Línea base que repite la etiqueta del trimestre actual: F1 ${num(D.mypes.resultados.linea_base_persistencia.f1)}. El umbral se eligió con predicciones fuera de pliegue del entrenamiento.` : "El umbral se eligió maximizando F1 con predicciones fuera de pliegue del entrenamiento; la prueba no se usó para elegir nada."; };
+  $("#sel-esc").onchange = pintar; pintar();
+}
+function cargarSesion(r) { CAMPOS_SES.forEach((c) => { const el = $("#s-" + c); let v = r[c]; if (c === "Weekend") v = (v === true || v === 1 || v === "1") ? "1" : "0"; el.value = [...(el.options || [])].length && ![...el.options].some((o) => o.value === String(v)) ? "otro" : v; }); sesion = { ...r }; leerSesion(true); }
+function leerSesion(desdeEjemplo) {
+  const f = {}; CAMPOS_SES.forEach((c) => f[c] = $("#s-" + c).value);
+  const S = D.sesiones, x = vectorSesion(S, f), p = MS.prob(x), phi = MS.shap(x), g = agruparSesion(S, phi), u = S.umbral;
+  const real = desdeEjemplo === true && sesion && sesion.Revenue != null ? `<span class="chip ${sesion.Revenue ? "" : "warm"}">Resultado real: ${sesion.Revenue ? "compró" : "no compró"}</span>` : "";
+  $("#ses-res").innerHTML = `<div class="prob"><span class="v">${pct(p)}</span><span class="chip ${p >= u ? "" : "warm"}">${p >= u ? "Compra probable" : "Compra poco probable"}</span>${real}</div>
+    <div class="barra"><i style="width:${100 * p}%"></i><u style="left:${100 * u}%"></u></div><p class="nota" style="margin-top:6px">Umbral de decisión ${pct(u, 0)} (elegido en entrenamiento). Frecuencia base de compra ${pct(D.sesiones.resultados.limpieza.tasa_compra)}.</p>`;
+  const top = Object.entries(g).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 10).reverse();
+  grafico("g-shap-ses", () => ({ type: "bar", data: { labels: top.map(([k]) => ETQ_SES[k] || k), datasets: [{ data: top.map(([, v]) => v), backgroundColor: top.map(([, v]) => v > 0 ? tok("--c1") : tok("--c2")) }] },
+    options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: "aporte al log-odds de compra" } } } } }));
+  $("#shap-ses-nota").textContent = `Valor base ${num(phi[phi.length - 1], 2)} + suma de aportes ${num(phi.slice(0, -1).reduce((a, b) => a + b, 0), 2)} = log-odds ${num(MS.margen(x), 2)}. Verde sube la probabilidad; naranja la baja.`;
+}
+function pintarVendedor() {
+  $("#sel-trim").innerHTML = historialDe(vendedor.alias).map((r) => `<option ${r.trimestre === vendedor.trimestre ? "selected" : ""}>${r.trimestre}</option>`).join("");
+  pintarC3(); pintarC4V(); reiniciarSliders(); pintarC7();
+}
+function pintarC4V() {
+  const x = vecV(vendedor), p = MV.prob(x), u = D.mypes.umbral, phi = MV.shap(x);
+  $("#ven-res").innerHTML = `<p class="nota">${esc(vendedor.alias)} · datos de ${esc(vendedor.trimestre)} → predicción para el trimestre siguiente</p><div class="prob"><span class="v">${pct(p)}</span><span class="chip ${p >= u ? "" : "bad"}">${p >= u ? "Rendimiento alto probable" : "Riesgo de rendimiento bajo"}</span>
+    <span class="chip warm">Observado: ${vendedor.alto_sig ? "alto" : "bajo"} (índice ${num(vendedor.indice_sig, 1)})</span></div><div class="barra"><i style="width:${100 * p}%"></i><u style="left:${100 * u}%"></u></div><p class="nota" style="margin-top:6px">Umbral ${pct(u, 0)}. Mismo cálculo que Python: ${pct(vendedor.p_python, 2)}.</p>`;
+  const vs = D.mypes.variables, top = vs.map((k, i) => [k, phi[i]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 10).reverse();
+  grafico("g-shap-ven", () => ({ type: "bar", data: { labels: top.map(([k]) => ETQ_V[k]), datasets: [{ data: top.map(([, v]) => v), backgroundColor: top.map(([, v]) => v > 0 ? tok("--c1") : tok("--c2")) }] },
+    options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: "aporte al log-odds de rendimiento alto" } } } } }));
+  $("#shap-ven-nota").textContent = `Valor base ${num(phi[phi.length - 1], 2)}; log-odds ${num(MV.margen(x), 2)}. Verde acerca al rendimiento alto; naranja lo aleja.`;
+  return { p, phi };
+}
+function c5() {
+  const g = (o, etq) => Object.entries(o).slice(0, 12).reverse().map(([k, v]) => [etq[k] || k, v]);
+  const a = g(D.sesiones.resultados.shap_S1, ETQ_SES), b = g(D.mypes.resultados.shap, ETQ_V);
+  grafico("g-shap-g1", () => ({ type: "bar", data: { labels: a.map((r) => r[0]), datasets: [{ data: a.map((r) => r[1]), backgroundColor: tok("--c3") }] }, options: { indexAxis: "y", plugins: { legend: { display: false } } } }));
+  grafico("g-shap-g2", () => ({ type: "bar", data: { labels: b.map((r) => r[0]), datasets: [{ data: b.map((r) => r[1]), backgroundColor: tok("--c3") }] }, options: { indexAxis: "y", plugins: { legend: { display: false } } } }));
+}
+
+/* ---------- C6 ---------- */
+function rangoDe(k, v) {
+  if (k === "precio_medio") return [0.8 * v, 1.2 * v];
+  if (k === "dias_despacho") return [Math.min(0.5, v), v]; if (k === "ratio_flete") return [Math.min(0.03, v), v]; if (k === "plazo_prometido") return [Math.min(7, v), v];
+  if (k === "fotos_medias") return [Math.min(1, v), Math.max(10, v)]; return [Math.min(100, v), Math.max(3000, v)];
+}
+function reiniciarSliders() {
+  $("#sliders").innerHTML = Object.entries(ACC).map(([k, [e, paso]]) => { const v = +vendedor[k], [lo, hi] = rangoDe(k, v);
+    return `<div class="slider"><label for="sl-${k}">${e}</label><output id="o-${k}"></output><input type="range" id="sl-${k}" min="${lo}" max="${hi}" step="${paso}" value="${v}"></div>`; }).join("");
+  $$("#sliders input").forEach((el) => el.addEventListener("input", simular)); simular();
+  const cfs = D.mypes.contrafactuales.filter((c) => c.id === vendedor.vid);
+  $("#cf-tabla").innerHTML = cfs.length ? tabla(["#", "Cambios propuestos", "Prob. inicial", "Prob. con cambios", "Válido"], cfs.map((c, i) => [i + 1,
+    Object.entries(c.cambios).map(([k, [a, b]]) => `${esc(ACC[k][0])}: <span class="mono">${num(a, 2)} → ${num(b, 2)}</span>`).join("<br>"), pct(c.p_inicial), pct(c.p_cf), c.valido ? "sí" : "no"]), { num: [2, 3] })
+    : `<p class="nota">DiCE se ejecutó sobre una muestra de 60 vendedores de la prueba con predicción baja; este vendedor no está en ella. Usa el simulador o elige otro vendedor marcado con ★ en la lista.</p>`;
+}
+function simular() {
+  const v = { ...vendedor }; Object.keys(ACC).forEach((k) => { v[k] = +$("#sl-" + k).value; $("#o-" + k).textContent = num(v[k], k === "ratio_flete" ? 2 : 1); });
+  const p0 = MV.prob(vecV(vendedor)), p = MV.prob(vecV(v)), u = D.mypes.umbral;
+  $("#sim-res").innerHTML = `<div class="prob"><span class="v">${pct(p)}</span><span class="chip ${p >= u ? "" : "bad"}">${p >= u ? "Alcanza rendimiento alto" : "Todavía bajo el umbral"}</span><span class="nota">inicial ${pct(p0)} · ${p >= p0 ? "+" : ""}${num(100 * (p - p0), 1)} pp</span></div>
+    <div class="barra"><i style="width:${100 * p}%"></i><u style="left:${100 * u}%"></u></div><p class="nota" style="margin-top:6px">Escenario hipotético del modelo: indica qué cambio se asocia a una predicción mejor, no garantiza el efecto. El efecto real se verifica en el seguimiento (C7).</p>`;
+}
+function c6() {
+  const E = D.mypes.resultados.contrafactuales;
+  $("#cf-eval").innerHTML = [["Casos con contrafactual", `${E.casos_con_cf} / ${E.casos}`], ["Validez", pct(E.validez)], ["Factibilidad", pct(E.factibilidad)], ["Variables cambiadas (media)", num(E.esparsidad_media, 2)],
+    ["Proximidad (MAD)", num(E.proximidad_media_mad, 2)], ["Diversidad (MAD)", num(E.diversidad_media_mad, 2)]].map(([e, v]) => `<div class="kpi"><div class="e">${e}</div><div class="v">${v}</div></div>`).join("");
+  $("#restablecer").onclick = reiniciarSliders;
+}
+
+/* ---------- C7 ---------- */
+function pintarC7() {
+  const x = vecV(vendedor), p = MV.prob(x), u = D.mypes.umbral, phi = MV.shap(x), vs = D.mypes.variables;
+  $("#t-cabecera").innerHTML = `<div class="botones" style="justify-content:space-between"><div><h2 style="margin:0">${esc(vendedor.alias)} · ${esc(vendedor.trimestre)}</h2><span class="nota">índice actual ${num(vendedor.indice, 1)} (${vendedor.alto ? "alto" : "bajo"})</span></div>
+    <div class="prob"><span class="v" style="font-size:30px">${pct(p)}</span><span class="chip ${p >= u ? "" : "bad"}">${p >= u ? "en camino a rendimiento alto" : "requiere acción"}</span></div></div>
+    <div class="kpis" style="margin-top:10px">${KPI_DEF.slice(0, 6).map(([k, e, fmt]) => `<div class="kpi"><div class="e">${e}</div><div class="v" style="font-size:17px">${fmt(vendedor[k])}</div></div>`).join("")}</div>`;
+  const orden = vs.map((k, i) => [k, phi[i]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4);
+  const fmtV = (k) => { const v = +vendedor[k]; return ["puntualidad", "pct_negativas", "cancelacion", "recompra", "pct_boleto", "pct_interestatal"].includes(k) ? pct(v) : num(v, k === "ratio_flete" ? 2 : 1); };
+  $("#t-factores").innerHTML = orden.map(([k, a]) => `<li><b>${ETQ_V[k]}</b> = ${fmtV(k)} · ${a > 0 ? "acerca al rendimiento alto" : "aleja del rendimiento alto"} <span class="mono">(${a > 0 ? "+" : ""}${num(a, 2)})</span></li>`).join("");
+  const cfs = D.mypes.contrafactuales.filter((c) => c.id === vendedor.vid && c.valido).sort((a, b) => a.proximidad_mad - b.proximidad_mad);
+  const acciones = cfs.length ? Object.entries(cfs[0].cambios).map(([k, [a, b]]) => accionTexto(k, a, b)) : sugerencias();
+  $("#t-acciones").innerHTML = acciones.map((t) => `<li>${t}</li>`).join("") + `<li class="nota">${cfs.length ? "Fuente: contrafactual DiCE más cercano." : "Fuente: simulador (sin contrafactual DiCE para este vendedor)."}</li>`;
+  // datos que el asistente de IA (asistente_gemini.js) convierte en lenguaje simple
+  contextoC7 = { alias: vendedor.alias, trimestre: vendedor.trimestre, indice: num(vendedor.indice, 1), etiqueta: vendedor.alto ? "alto" : "bajo",
+    probabilidad: pct(p), umbral: pct(u, 0), kpis: KPI_DEF.slice(0, 6).map(([k, e, fmt]) => `${e} ${fmt(vendedor[k])}`),
+    factores: orden.map(([k, a]) => `${ETQ_V[k]} = ${fmtV(k)}, ${a > 0 ? "acerca al" : "aleja del"} rendimiento alto (${num(a, 2)})`),
+    acciones, fuente: cfs.length ? "contrafactual DiCE más cercano" : "comparación con la mediana" };
+  $("#ia-salida").innerHTML = "";
+  $("#t-seguimiento").innerHTML = `<p>Índice en ${esc(vendedor.trimestre)}: <b class="mono">${num(vendedor.indice, 1)}</b> → trimestre siguiente: <b class="mono">${num(vendedor.indice_sig, 1)}</b></p><p><span class="chip ${vendedor.alto_sig ? "" : "bad"}">${vendedor.alto_sig ? "Alcanzó rendimiento alto" : "Quedó en rendimiento bajo"}</span></p><p class="nota">En una MYPE real, este valor se compara con las acciones registradas abajo.</p>`;
+  pintarAcciones();
+}
+function accionTexto(k, a, b) {
+  return { dias_despacho: `Entregar los pedidos al transportista en ${num(b, 1)} días (hoy ${num(a, 1)}).`, plazo_prometido: `Prometer un plazo de ${num(b, 0)} días (hoy ${num(a, 0)}).`,
+    ratio_flete: `Bajar el flete a ${pct(b, 0)} del precio (hoy ${pct(a, 0)}).`, precio_medio: `Ajustar el precio medio a R$ ${num(b, 0)} (hoy R$ ${num(a, 0)}).`,
+    fotos_medias: `Publicar ${num(b, 1)} fotos por producto (hoy ${num(a, 1)}).`, desc_media: `Ampliar la descripción a ${ent(b)} caracteres (hoy ${ent(a)}).` }[k];
+}
+function sugerencias() {
+  const v = vendedor, s = [];
+  if (+v.dias_despacho > D.mypes.medianas_entrenamiento.dias_despacho) s.push(accionTexto("dias_despacho", +v.dias_despacho, D.mypes.medianas_entrenamiento.dias_despacho));
+  if (+v.fotos_medias < D.mypes.medianas_entrenamiento.fotos_medias) s.push(accionTexto("fotos_medias", +v.fotos_medias, D.mypes.medianas_entrenamiento.fotos_medias));
+  if (+v.ratio_flete > D.mypes.medianas_entrenamiento.ratio_flete) s.push(accionTexto("ratio_flete", +v.ratio_flete, D.mypes.medianas_entrenamiento.ratio_flete));
+  return s.length ? s : ["Mantener las prácticas actuales: sus variables accionables ya están en la mediana o mejor."];
+}
+function pintarAcciones() {
+  const todas = leer("ecomype-acciones", []), mias = todas.filter((a) => a.v === vendedor.alias);
+  $("#acc-lista").innerHTML = mias.length ? tabla(["Fecha", "Acción", "KPI objetivo"], mias.map((a) => [esc(a.f), esc(a.t), esc(a.k)])) : `<p class="nota">Aún no hay acciones registradas para ${esc(vendedor.alias)}.</p>`;
+}
+function c7() {
+  $("#acc-fecha").value = new Date().toISOString().slice(0, 10);
+  $("#form-accion").addEventListener("submit", (e) => { e.preventDefault(); const t = $("#acc-texto").value.trim(); if (!t) return;
+    const todas = leer("ecomype-acciones", []); todas.push({ v: vendedor.alias, t, k: $("#acc-kpi").value, f: $("#acc-fecha").value }); guardar("ecomype-acciones", todas); $("#acc-texto").value = ""; pintarAcciones(); });
+}
+
+/* ---------- arranque ---------- */
+function pestanas() {
+  const ir = (t) => { $$("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === t)); $$("section[data-panel]").forEach((s) => s.hidden = s.dataset.panel !== t); guardar("ecomype-tab", t);
+    Object.values(graficos).forEach((g) => g.c.resize()); };
+  $$("nav.tabs button").forEach((b) => b.onclick = () => ir(b.dataset.tab));
+  ir(leer("ecomype-tab", "c1"));
+}
+(async function () {
+  try { D = await (await fetch("datos.json")).json(); } catch (e) { $("#cargando").textContent = "No se pudieron cargar los datos. Recarga la página."; return; }
+  $("#cargando").hidden = true;
+  MS = crearArboles(D.sesiones.arboles, D.sesiones.base_score); MV = crearArboles(D.mypes.arboles, D.mypes.base_score);
+  const conCF = new Set(D.mypes.contrafactuales.map((c) => c.id));
+  D.mypes.vendedores.forEach((v) => { v.marca = conCF.has(v.vid); });
+  c1(); c2(); c3(); c4(); c5(); c6(); c7(); iniciarAsistente(() => contextoC7);
+  const vs = D.mypes.vendedores; let i = leer("ecomype-v", -1);
+  if (!(i >= 0 && i < vs.length)) { i = vs.findIndex((v) => conCF.has(v.vid) && D.mypes.contrafactuales.some((c) => c.id === v.vid && c.valido)); if (i < 0) i = 0; }
+  $("#sel-vendedor").value = i; vendedor = vs[i]; pintarVendedor(); pestanas();
+})();
+</script>
+</body>
+</html>

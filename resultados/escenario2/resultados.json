@@ -1,0 +1,737 @@
+{
+ "limpieza": {
+  "pedidos": {
+   "filas": 99441,
+   "duplicados": 0
+  },
+  "items": {
+   "filas": 112650,
+   "duplicados": 0
+  },
+  "productos": {
+   "filas": 32951,
+   "duplicados": 0,
+   "sin_descripcion": 610
+  },
+  "resenas": {
+   "filas": 99224,
+   "duplicados": 0,
+   "pedidos_con_varias_resenas": 551
+  },
+  "clientes": {
+   "filas": 99441,
+   "duplicados": 0
+  },
+  "vendedores": {
+   "filas": 3095,
+   "duplicados": 0
+  },
+  "pagos": {
+   "filas": 103886,
+   "duplicados": 0
+  },
+  "integrado": {
+   "pedido_vendedor": 100010,
+   "pedidos": 98666,
+   "vendedores": 3095,
+   "fechas_inconsistentes": 1398
+  }
+ },
+ "min_pedidos": 5,
+ "vendedor_trimestres": 3788,
+ "vendedores_c3": 1435,
+ "kpi_por_trimestre": [
+  {
+   "trimestre": "2016Q4",
+   "vendedores": 13,
+   "indice_mediana": 57.05128205128205,
+   "valoracion": 3.4276846373000223,
+   "puntualidad": 0.9160839160839161,
+   "tiempo_entrega": 27.28518541518281,
+   "cancelacion": 0.024582824582824583,
+   "recompra": 0.0,
+   "ticket": 155.90001862026864
+  },
+  {
+   "trimestre": "2017Q1",
+   "vendedores": 247,
+   "indice_mediana": 51.190162711343724,
+   "valoracion": 4.086887754097556,
+   "puntualidad": 0.9586623216459158,
+   "tiempo_entrega": 12.879490127973613,
+   "cancelacion": 0.00775660076101594,
+   "recompra": 0.007584111683895462,
+   "ticket": 165.88204415952728
+  },
+  {
+   "trimestre": "2017Q2",
+   "vendedores": 359,
+   "indice_mediana": 51.02135561745589,
+   "valoracion": 4.117800260402583,
+   "puntualidad": 0.9545539754326727,
+   "tiempo_entrega": 12.854308978085465,
+   "cancelacion": 0.006688972994995737,
+   "recompra": 0.009650856976323641,
+   "ticket": 179.4748398886729
+  },
+  {
+   "trimestre": "2017Q3",
+   "vendedores": 463,
+   "indice_mediana": 50.809935205183585,
+   "valoracion": 4.231482556643973,
+   "puntualidad": 0.962605568333132,
+   "tiempo_entrega": 11.419742303084375,
+   "cancelacion": 0.004923630835510774,
+   "recompra": 0.010918919125372677,
+   "ticket": 156.61147098282726
+  },
+  {
+   "trimestre": "2017Q4",
+   "vendedores": 606,
+   "indice_mediana": 51.62709452763458,
+   "valoracion": 4.041763345189505,
+   "puntualidad": 0.9195902178541692,
+   "tiempo_entrega": 13.9815027969597,
+   "cancelacion": 0.00449780388772211,
+   "recompra": 0.006698296300414438,
+   "ticket": 171.89577035133166
+  },
+  {
+   "trimestre": "2018Q1",
+   "vendedores": 703,
+   "indice_mediana": 50.29688933197705,
+   "valoracion": 3.8851256785107093,
+   "puntualidad": 0.8723781444938534,
+   "tiempo_entrega": 15.769759000882377,
+   "cancelacion": 0.005039526809512264,
+   "recompra": 0.0077028445362505565,
+   "ticket": 175.15315744182874
+  },
+  {
+   "trimestre": "2018Q2",
+   "vendedores": 775,
+   "indice_mediana": 50.95698924731183,
+   "valoracion": 4.2113098412642245,
+   "puntualidad": 0.9593132444645304,
+   "tiempo_entrega": 10.608000321423892,
+   "cancelacion": 0.0021001129183701736,
+   "recompra": 0.008424738576427991,
+   "ticket": 185.31074989609243
+  },
+  {
+   "trimestre": "2018Q3",
+   "vendedores": 622,
+   "indice_mediana": 50.7703644158628,
+   "valoracion": 4.29276682416094,
+   "puntualidad": 0.9543679264704359,
+   "tiempo_entrega": 8.022027399017517,
+   "cancelacion": 0.004018738613580357,
+   "recompra": 0.007579401952807511,
+   "ticket": 169.16843773066213
+  }
+ ],
+ "kpi_alto_vs_bajo": {
+  "0": {
+   "valoracion": 3.789853582393486,
+   "pct_negativas": 0.2225697576918623,
+   "puntualidad": 0.8934113325152606,
+   "tiempo_entrega": 14.128077089092963,
+   "cancelacion": 0.007878529751259232,
+   "recompra": 0.004927821709020103,
+   "ticket": 181.66067505219468,
+   "n_pedidos": 26.012691697514544,
+   "dias_despacho": 3.6046810762177235
+  },
+  "1": {
+   "valoracion": 4.448757406029178,
+   "pct_negativas": 0.057607549017341754,
+   "puntualidad": 0.9779635400763436,
+   "tiempo_entrega": 10.274839931051437,
+   "cancelacion": 0.001272450797254609,
+   "recompra": 0.011487986094953167,
+   "ticket": 164.76642760321837,
+   "n_pedidos": 21.770690564048497,
+   "dias_despacho": 2.126606037756071
+  }
+ },
+ "pares": 2238,
+ "pares_por_t": {
+  "2016Q4": 11,
+  "2017Q1": 187,
+  "2017Q2": 284,
+  "2017Q3": 362,
+  "2017Q4": 453,
+  "2018Q1": 497,
+  "2018Q2": 444
+ },
+ "particion": {
+  "entrenamiento": 1297,
+  "altos_entrenamiento": 632,
+  "prueba": 941,
+  "altos_prueba": 452,
+  "vendedores_entrenamiento": 591,
+  "vendedores_prueba": 629,
+  "razon_neg_pos": 1.0522151898734178
+ },
+ "persistencia": {
+  "p_alto_sig_si_alto": 0.5879218472468917,
+  "p_alto_sig_si_bajo": 0.37949640287769787
+ },
+ "modelos": {
+  "Regresión logística": {
+   "mejores_parametros": {
+    "C": 0.1
+   },
+   "f1_cv": 0.6394260665228639,
+   "f1_cv_de": 0.014830430658980815,
+   "combinaciones": 4,
+   "prueba_050": {
+    "f1": 0.615535889872173,
+    "roc_auc": 0.6343042510451165,
+    "pr_auc": 0.593512960704393,
+    "precision": 0.5539823008849557,
+    "recall": 0.6924778761061947,
+    "exactitud": 0.5844845908607864,
+    "brier": 0.241008391987587,
+    "umbral": 0.5,
+    "vn": 237,
+    "fp": 252,
+    "fn": 139,
+    "vp": 313
+   },
+   "prueba_umbral": {
+    "f1": 0.6533996683250415,
+    "roc_auc": 0.6343042510451165,
+    "pr_auc": 0.593512960704393,
+    "precision": 0.5225464190981433,
+    "recall": 0.8716814159292036,
+    "exactitud": 0.5557917109458024,
+    "brier": 0.241008391987587,
+    "umbral": 0.39,
+    "vn": 129,
+    "fp": 360,
+    "fn": 58,
+    "vp": 394
+   },
+   "ic95_umbral": {
+    "f1": [
+     0.6228575583730819,
+     0.686040670091931
+    ],
+    "roc_auc": [
+     0.5996552862704285,
+     0.6684546973805491
+    ],
+    "pr_auc": [
+     0.5483449699241856,
+     0.6462113637119633
+    ]
+   },
+   "segundos": 3.7
+  },
+  "Random Forest": {
+   "mejores_parametros": {
+    "max_depth": 4,
+    "min_samples_leaf": 10,
+    "n_estimators": 300
+   },
+   "f1_cv": 0.6446295648427669,
+   "f1_cv_de": 0.02281622082328103,
+   "combinaciones": 9,
+   "prueba_050": {
+    "f1": 0.6057385759829969,
+    "roc_auc": 0.636073257686809,
+    "pr_auc": 0.591557328729987,
+    "precision": 0.5828220858895705,
+    "recall": 0.6305309734513275,
+    "exactitud": 0.6057385759829969,
+    "brier": 0.23607473383832775,
+    "umbral": 0.5,
+    "vn": 285,
+    "fp": 204,
+    "fn": 167,
+    "vp": 285
+   },
+   "prueba_umbral": {
+    "f1": 0.660377358490566,
+    "roc_auc": 0.636073257686809,
+    "pr_auc": 0.591557328729987,
+    "precision": 0.5121951219512195,
+    "recall": 0.9292035398230089,
+    "exactitud": 0.5409139213602551,
+    "brier": 0.23607473383832775,
+    "umbral": 0.34,
+    "vn": 89,
+    "fp": 400,
+    "fn": 32,
+    "vp": 420
+   },
+   "ic95_umbral": {
+    "f1": [
+     0.629894537408747,
+     0.6909048042047806
+    ],
+    "roc_auc": [
+     0.6018900814102512,
+     0.6729860383151688
+    ],
+    "pr_auc": [
+     0.5489044252793114,
+     0.6460710978403038
+    ]
+   },
+   "segundos": 37.3
+  },
+  "HistGradientBoosting": {
+   "mejores_parametros": {
+    "l2_regularization": 1.0,
+    "learning_rate": 0.03,
+    "max_leaf_nodes": 7
+   },
+   "f1_cv": 0.6409128519471408,
+   "f1_cv_de": 0.02784090298024733,
+   "combinaciones": 8,
+   "prueba_050": {
+    "f1": 0.6058091286307054,
+    "roc_auc": 0.6242580125594948,
+    "pr_auc": 0.5728377627926734,
+    "precision": 0.5703125,
+    "recall": 0.6460176991150443,
+    "exactitud": 0.5961742826780021,
+    "brier": 0.2424290896707799,
+    "umbral": 0.5,
+    "vn": 269,
+    "fp": 220,
+    "fn": 160,
+    "vp": 292
+   },
+   "prueba_umbral": {
+    "f1": 0.6525679758308157,
+    "roc_auc": 0.6242580125594948,
+    "pr_auc": 0.5728377627926734,
+    "precision": 0.4954128440366973,
+    "recall": 0.9557522123893806,
+    "exactitud": 0.5111583421891605,
+    "brier": 0.2424290896707799,
+    "umbral": 0.28,
+    "vn": 49,
+    "fp": 440,
+    "fn": 20,
+    "vp": 432
+   },
+   "ic95_umbral": {
+    "f1": [
+     0.6232558139534884,
+     0.6833966940114174
+    ],
+    "roc_auc": [
+     0.5894954878325503,
+     0.6617065374966863
+    ],
+    "pr_auc": [
+     0.5283903388117226,
+     0.6245550323019424
+    ]
+   },
+   "segundos": 146.9
+  },
+  "XGBoost": {
+   "mejores_parametros": {
+    "colsample_bytree": 0.8,
+    "learning_rate": 0.03,
+    "max_depth": 2,
+    "n_estimators": 150,
+    "subsample": 0.8
+   },
+   "f1_cv": 0.6317344900780543,
+   "f1_cv_de": 0.025768937611633406,
+   "combinaciones": 12,
+   "prueba_050": {
+    "f1": 0.612668743509865,
+    "roc_auc": 0.6304223899234486,
+    "pr_auc": 0.583704047464255,
+    "precision": 0.5772994129158513,
+    "recall": 0.6526548672566371,
+    "exactitud": 0.6036131774707758,
+    "brier": 0.24046233296394348,
+    "umbral": 0.5,
+    "vn": 273,
+    "fp": 216,
+    "fn": 157,
+    "vp": 295
+   },
+   "prueba_umbral": {
+    "f1": 0.6520640269587195,
+    "roc_auc": 0.6304223899234486,
+    "pr_auc": 0.583704047464255,
+    "precision": 0.5265306122448979,
+    "recall": 0.8561946902654868,
+    "exactitud": 0.5611052072263549,
+    "brier": 0.24046233296394348,
+    "umbral": 0.36,
+    "vn": 141,
+    "fp": 348,
+    "fn": 65,
+    "vp": 387
+   },
+   "ic95_umbral": {
+    "f1": [
+     0.6190000965435208,
+     0.6838647043201612
+    ],
+    "roc_auc": [
+     0.5949075999691805,
+     0.6687161483643411
+    ],
+    "pr_auc": [
+     0.5406811701422576,
+     0.6381650803007232
+    ]
+   },
+   "segundos": 10.8
+  }
+ },
+ "linea_base_persistencia": {
+  "f1": 0.5875952121871599,
+  "roc_auc": 0.5972410735291456,
+  "pr_auc": 0.5387714055986415,
+  "precision": 0.5781584582441114,
+  "recall": 0.5973451327433629,
+  "exactitud": 0.5972369819341127,
+  "brier": 0.4027630180658874,
+  "umbral": 0.5,
+  "vn": 292,
+  "fp": 197,
+  "fn": 182,
+  "vp": 270
+ },
+ "shap": {
+  "tiempo_entrega": 0.3139856457710266,
+  "dias_despacho": 0.2729533016681671,
+  "cuotas_medias": 0.1398555040359497,
+  "dias_aprobacion": 0.08218855410814285,
+  "valoracion": 0.07884480059146881,
+  "indice": 0.07834894955158234,
+  "pct_negativas": 0.063261017203331,
+  "plazo_prometido": 0.06101235747337341,
+  "pct_interestatal": 0.04059622809290886,
+  "vendedor_sp": 0.030638115480542183,
+  "desc_media": 0.030497582629323006,
+  "precio_medio": 0.02854611724615097,
+  "puntualidad": 0.024290652945637703,
+  "recompra": 0.020371833816170692,
+  "fotos_medias": 0.01852981373667717,
+  "ratio_flete": 0.01775180920958519,
+  "pct_boleto": 0.01603046804666519,
+  "n_pedidos": 0.014161987230181694,
+  "peso_medio": 0.011865291744470596,
+  "ticket": 0.008957619778811932,
+  "nombre_medio": 0.007521210703998804,
+  "cancelacion": 0.005469217896461487,
+  "antiguedad_trim": 0.004859665874391794,
+  "n_categorias": 0.0
+ },
+ "contrafactuales": {
+  "casos": 100,
+  "casos_con_cf": 24,
+  "contrafactuales": 71,
+  "validez": 1.0,
+  "factibilidad": 1.0,
+  "proximidad_media_mad": 1.1343948803879664,
+  "esparsidad_media": 2.0422535211267605,
+  "diversidad_media_mad": 0.4636318644543383,
+  "frecuencia_variables": {
+   "dias_despacho": 71,
+   "desc_media": 30,
+   "fotos_medias": 19,
+   "ratio_flete": 13,
+   "precio_medio": 7,
+   "plazo_prometido": 5
+  },
+  "p_inicial_media": 0.32125370351361554,
+  "p_cf_media": 0.5150561349492677
+ },
+ "ejemplos_cf": [
+  {
+   "id": 2171,
+   "x": {
+    "n_pedidos": 18.0,
+    "ticket": 127.51055555555556,
+    "precio_medio": 95.11052631578949,
+    "ratio_flete": 0.270095733495656,
+    "dias_aprobacion": 0.1732201646090535,
+    "dias_despacho": 3.9690612139917696,
+    "plazo_prometido": 26.157093621399177,
+    "fotos_medias": 4.111111111111111,
+    "desc_media": 1223.2777777777778,
+    "nombre_medio": 39.388888888888886,
+    "peso_medio": 2.7416666666666667,
+    "n_categorias": 3.0,
+    "cuotas_medias": 2.2222222222222223,
+    "pct_boleto": 0.1111111111111111,
+    "pct_interestatal": 0.7222222222222222,
+    "vendedor_sp": 1.0,
+    "antiguedad_trim": 3.0,
+    "valoracion": 4.111111111111111,
+    "pct_negativas": 0.16666666666666666,
+    "puntualidad": 0.8888888888888888,
+    "tiempo_entrega": 17.33721129115226,
+    "cancelacion": 0.0,
+    "recompra": 0.0,
+    "indice": 48.78583036477773
+   },
+   "cfs": [
+    {
+     "p_inicial": 0.33710211515426636,
+     "p_cf": 0.5696327090263367,
+     "cambios": {
+      "dias_despacho": [
+       3.9690612139917696,
+       1.1488662
+      ]
+     }
+    },
+    {
+     "p_inicial": 0.33710211515426636,
+     "p_cf": 0.5696327090263367,
+     "cambios": {
+      "dias_despacho": [
+       3.9690612139917696,
+       0.874282
+      ],
+      "desc_media": [
+       1223.2777777777778,
+       1415.0
+      ]
+     }
+    },
+    {
+     "p_inicial": 0.33710211515426636,
+     "p_cf": 0.5696327090263367,
+     "cambios": {
+      "dias_despacho": [
+       3.9690612139917696,
+       1.0261695
+      ],
+      "precio_medio": [
+       95.11052631578949,
+       81.9
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": 1079,
+   "x": {
+    "n_pedidos": 30.0,
+    "ticket": 182.20133333333334,
+    "precio_medio": 134.56114285714287,
+    "ratio_flete": 0.16060675550572867,
+    "dias_aprobacion": 0.5942993827160493,
+    "dias_despacho": 3.105198754789272,
+    "plazo_prometido": 22.632609182098765,
+    "fotos_medias": 1.3166666666666667,
+    "desc_media": 669.4333333333333,
+    "nombre_medio": 53.75,
+    "peso_medio": 4.4425,
+    "n_categorias": 4.0,
+    "cuotas_medias": 2.1666666666666665,
+    "pct_boleto": 0.2,
+    "pct_interestatal": 0.5666666666666667,
+    "vendedor_sp": 1.0,
+    "antiguedad_trim": 5.0,
+    "valoracion": 4.1,
+    "pct_negativas": 0.13333333333333333,
+    "puntualidad": 0.9333333333333333,
+    "tiempo_entrega": 13.510586419753086,
+    "cancelacion": 0.0,
+    "recompra": 0.03333333333333333,
+    "indice": 67.47984489212561
+   },
+   "cfs": [
+    {
+     "p_inicial": 0.3508874177932739,
+     "p_cf": 0.5073009729385376,
+     "cambios": {
+      "dias_despacho": [
+       3.105198754789272,
+       0.7025142
+      ],
+      "ratio_flete": [
+       0.16060675550572867,
+       0.040152669
+      ]
+     }
+    },
+    {
+     "p_inicial": 0.3508874177932739,
+     "p_cf": 0.5130915641784668,
+     "cambios": {
+      "dias_despacho": [
+       3.105198754789272,
+       0.7625467
+      ],
+      "fotos_medias": [
+       1.3166666666666667,
+       2.2
+      ]
+     }
+    },
+    {
+     "p_inicial": 0.3508874177932739,
+     "p_cf": 0.5139860510826111,
+     "cambios": {
+      "dias_despacho": [
+       3.105198754789272,
+       0.6747476
+      ],
+      "precio_medio": [
+       134.56114285714287,
+       111.3
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": 1955,
+   "x": {
+    "n_pedidos": 18.0,
+    "ticket": 128.24055555555555,
+    "precio_medio": 66.38148148148149,
+    "ratio_flete": 0.2879149695921442,
+    "dias_aprobacion": 0.5061638374485598,
+    "dias_despacho": 4.522014531893004,
+    "plazo_prometido": 18.477267875514404,
+    "fotos_medias": 2.5,
+    "desc_media": 643.0,
+    "nombre_medio": 53.388888888888886,
+    "peso_medio": 7.208333333333333,
+    "n_categorias": 1.0,
+    "cuotas_medias": 1.6111111111111112,
+    "pct_boleto": 0.3888888888888889,
+    "pct_interestatal": 0.2222222222222222,
+    "vendedor_sp": 1.0,
+    "antiguedad_trim": 3.0,
+    "valoracion": 3.7222222222222223,
+    "pct_negativas": 0.16666666666666666,
+    "puntualidad": 0.8333333333333334,
+    "tiempo_entrega": 15.408328832304527,
+    "cancelacion": 0.0,
+    "recompra": 0.0,
+    "indice": 43.70012725275883
+   },
+   "cfs": [
+    {
+     "p_inicial": 0.35413265228271484,
+     "p_cf": 0.507120668888092,
+     "cambios": {
+      "dias_despacho": [
+       4.522014531893004,
+       2.2372892
+      ],
+      "ratio_flete": [
+       0.2879149695921442,
+       0.141405087
+      ]
+     }
+    },
+    {
+     "p_inicial": 0.35413265228271484,
+     "p_cf": 0.5468120574951172,
+     "cambios": {
+      "dias_despacho": [
+       4.522014531893004,
+       0.8412185
+      ],
+      "desc_media": [
+       643.0,
+       843.0
+      ]
+     }
+    },
+    {
+     "p_inicial": 0.35413265228271484,
+     "p_cf": 0.5442274212837219,
+     "cambios": {
+      "dias_despacho": [
+       4.522014531893004,
+       0.7202521
+      ],
+      "ratio_flete": [
+       0.2879149695921442,
+       0.044123846
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": 691,
+   "x": {
+    "n_pedidos": 59.0,
+    "ticket": 164.03135593220338,
+    "precio_medio": 132.90322580645162,
+    "ratio_flete": 0.17449635922330095,
+    "dias_aprobacion": 0.46378629158819834,
+    "dias_despacho": 4.075194763729247,
+    "plazo_prometido": 26.160313677024483,
+    "fotos_medias": 1.5254237288135593,
+    "desc_media": 1111.2542372881355,
+    "nombre_medio": 55.220338983050844,
+    "peso_medio": 3.685169491525424,
+    "n_categorias": 1.0,
+    "cuotas_medias": 2.1016949152542375,
+    "pct_boleto": 0.2033898305084746,
+    "pct_interestatal": 0.5423728813559322,
+    "vendedor_sp": 1.0,
+    "antiguedad_trim": 4.0,
+    "valoracion": 4.186440677966102,
+    "pct_negativas": 0.13559322033898305,
+    "puntualidad": 1.0,
+    "tiempo_entrega": 12.204581736909324,
+    "cancelacion": 0.0,
+    "recompra": 0.01694915254237288,
+    "indice": 52.645161290322584
+   },
+   "cfs": [
+    {
+     "p_inicial": 0.3585214912891388,
+     "p_cf": 0.5469290614128113,
+     "cambios": {
+      "dias_despacho": [
+       4.075194763729247,
+       1.5043956
+      ],
+      "plazo_prometido": [
+       26.160313677024483,
+       12.3827934
+      ]
+     }
+    },
+    {
+     "p_inicial": 0.3585214912891388,
+     "p_cf": 0.5142372846603394,
+     "cambios": {
+      "dias_despacho": [
+       4.075194763729247,
+       2.1118386
+      ]
+     }
+    },
+    {
+     "p_inicial": 0.3585214912891388,
+     "p_cf": 0.5142372846603394,
+     "cambios": {
+      "dias_despacho": [
+       4.075194763729247,
+       2.1882604
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "minutos": 3.8
+}

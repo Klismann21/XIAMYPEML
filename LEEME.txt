@@ -1,0 +1,38 @@
+XAI-EcoMYPE - código y datos del artefacto (Trabajo final, Inteligencia Artificial, UNMSM-FISI)
+
+TECNOLOGÍAS DE IA USADAS
+  1. Machine Learning: regresión logística, Random Forest, HistGradientBoosting y XGBoost (scikit-learn, xgboost).
+  2. XAI: SHAP (importancia global y explicación local con TreeSHAP) y contrafactuales DiCE.
+  3. API de inteligencia artificial: Gemini (Google) redacta en lenguaje simple la explicación para el dueño de la MYPE.
+
+USO RÁPIDO (sin instalar nada)
+  Abrir el enlace publicado del sistema (ver documento de entrega) o servir la carpeta web:
+     cd web
+     python -m http.server 8000      ->  abrir http://localhost:8000
+  Para la explicación con IA, pegar una clave de API de Gemini en la pestaña C7 (se crea gratis en
+  https://aistudio.google.com/apikey). La clave se guarda solo en el navegador.
+
+REENTRENAR LOS MODELOS (opcional)
+  Requisitos: Python 3.11+ ;  pip install -r requirements.txt
+  Datos:
+    data/online_shoppers_intention.csv  (UCI Online Shoppers, incluido)
+    data/olist/*.csv  (Olist). Si no están, descargarlos de
+       https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce   o   https://github.com/olist/work-at-olist-data
+       (carpeta datasets) y copiar en data/olist/ los 7 CSV: orders, order_items, products, order_reviews,
+       customers, sellers y order_payments.
+  Orden de ejecución (desde la carpeta codigo):
+    python escenario1_sesiones_uci.py   -> resultados/escenario1  (aprox. 8 min, 2 núcleos)
+    python escenario2_mypes_olist.py    -> resultados/escenario2  (aprox. 4 min)
+    python exportar_web.py              -> web/datos.json
+    python figuras_resultados.py        -> figuras/
+  Todo usa la semilla 42.
+
+ESTRUCTURA
+  codigo/comun.py                    métricas, IC por bootstrap y umbral óptimo (compartido)
+  codigo/escenario1_sesiones_uci.py  C1, C2, C4 y C5 con sesiones (experimentos S1, S2 y S3)
+  codigo/escenario2_mypes_olist.py   C1 a C6 con vendedores (experimento V1)
+  codigo/exportar_web.py             pasa modelos y resultados a web/datos.json
+  codigo/figuras_resultados.py       figuras de la sección de resultados del artículo
+  web/index.html                     interfaz con los 7 módulos (C1 a C7); predice y explica con SHAP en el navegador
+  web/asistente_gemini.js            conexión con la API de Gemini (explicación en lenguaje simple)
+  web/datos.json                     modelos XGBoost exportados, KPIs, contrafactuales y métricas

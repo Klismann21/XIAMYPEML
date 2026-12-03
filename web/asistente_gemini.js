@@ -24,8 +24,8 @@ Redacta en español, con palabras sencillas, sin tecnicismos, en un máximo de 1
 Usa SOLO los números que se te entregan; no inventes datos. Aclara en una frase que son asociaciones del modelo y que el efecto
 se confirma con el seguimiento del trimestre siguiente.`;
 
-// 1) Listar los modelos "flash" disponibles para la clave (los nombres cambian con el tiempo).
-//    Devuelve una lista ordenada: si un modelo no tiene cuota gratuita, se prueba el siguiente.
+// 1) Listar los modelos Gemini Flash de texto disponibles para la clave (los nombres cambian con el tiempo).
+//    Devuelve una lista ordenada: si un modelo no tiene cuota o está saturado, se prueba el siguiente.
 async function listarModelos(clave) {
   const r = await fetch(`${GEMINI_API}/models?pageSize=200`, { headers: { "x-goog-api-key": clave } });
   if (!r.ok) throw new Error(await mensajeError(r));
@@ -33,13 +33,14 @@ async function listarModelos(clave) {
   const aptos = models
     .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
     .map((m) => m.name.replace("models/", ""))
-    .filter((n) => n.includes("flash") && !/(tts|live|image|audio|embed|exp|think)/.test(n));
-  // orden: primero los "lite" (suelen tener más cuota gratuita), luego los estables por versión (la más
-  // reciente primero), luego los alias "latest" y al final las versiones preview
+    // solo modelos de texto "gemini-<versión>-flash[-lite]" o sus alias "latest" (sin omni, gemma, imagen ni audio)
+    .filter((n) => /^gemini-(\d+(\.\d+)?-)?flash(-lite)?(-preview)?(-latest)?$/.test(n));
+  // orden: primero los "lite" (más cuota gratuita y menos demanda); dentro de cada uno, los estables por
+  // versión (la más reciente primero), luego los alias "latest" y al final las versiones preview
   const version = (n) => parseFloat((n.match(/(\d+(?:\.\d+)?)/) || [0, -1])[1]);
   const grupo = (n) => n.includes("preview") ? 2 : version(n) < 0 ? 1 : 0;
   const lite = (n) => (n.includes("lite") ? 0 : 1);
-  aptos.sort((a, b) => grupo(a) - grupo(b) || lite(a) - lite(b) || version(b) - version(a) || a.localeCompare(b));
+  aptos.sort((a, b) => lite(a) - lite(b) || grupo(a) - grupo(b) || version(b) - version(a) || a.localeCompare(b));
   if (!aptos.length) throw new Error("La clave no tiene acceso a ningún modelo Gemini Flash.");
   return aptos;
 }
@@ -58,8 +59,11 @@ function armarPrompt(c) {
 
 // 3) Llamar a la API de Gemini (método generateContent) y devolver el texto.
 async function pedirExplicacion(clave, modelo, prompt) {
-  const r = await fetch(`${GEMINI_API}/models/${modelo}:generateContent`, {
-    method: "POST",
+  const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 25000); // máximo 25 s por modelo
+  let r;
+  try {
+    r = await fetch(`${GEMINI_API}/models/${modelo}:generateContent`, {
+    method: "POST", signal: corte.signal,
     headers: { "Content-Type": "application/json", "x-goog-api-key": clave },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: INSTRUCCIONES }] },
@@ -67,6 +71,8 @@ async function pedirExplicacion(clave, modelo, prompt) {
       generationConfig: { temperature: 0.3 },
     }),
   });
+  } catch (err) { const e = new Error(`El modelo ${modelo} no respondió a tiempo.`); e.estado = 0; throw e; }
+  finally { clearTimeout(reloj); }
   if (!r.ok) { const e = new Error(await mensajeError(r)); e.estado = r.status; throw e; }
   const datos = await r.json();
   const texto = (datos.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
@@ -78,6 +84,7 @@ async function mensajeError(r) {
   let d = ""; try { d = (await r.json()).error?.message || ""; } catch (e) {}
   if (r.status === 400 || r.status === 403) return `Clave de API no válida o sin permiso (${r.status}). ${d}`;
   if (r.status === 429) return `Ningún modelo tuvo cuota gratuita disponible. Espera un minuto y vuelve a intentar. Mensaje de Google: ${d.slice(0, 300)}`;
+  if (r.status === 503 || r.status === 500) return `Los modelos de Gemini están saturados en este momento. Intenta de nuevo en un minuto. Mensaje de Google: ${d.slice(0, 200)}`;
   return `Error ${r.status} de la API de Gemini. ${d}`;
 }
 
@@ -108,13 +115,14 @@ function iniciarAsistente(obtenerContexto) {
     try {
       modelos = modelos || await listarModelos(clave);
       const prompt = armarPrompt(obtenerContexto());
-      // probar primero el modelo que ya funcionó; si uno no tiene cuota (429) o no existe (404), pasar al siguiente
+      // probar primero el modelo que ya funcionó; si uno no tiene cuota (429), no existe (404),
+      // está saturado (500/503) o no responde a tiempo (0), pasar al siguiente
       const orden = modelo ? [modelo, ...modelos.filter((m) => m !== modelo)] : modelos;
       let texto = null, ultimo = null; const probados = [];
       for (const m of orden.slice(0, 12)) {
         salida.innerHTML = `<p class='nota'>Consultando a Gemini (${m})…</p>`;
         try { texto = await pedirExplicacion(clave, m, prompt); modelo = m; break; }
-        catch (err) { ultimo = err; probados.push(m); if (err.estado !== 429 && err.estado !== 404) throw err; }
+        catch (err) { ultimo = err; probados.push(m); if (![0, 404, 429, 500, 503].includes(err.estado)) throw err; }
       }
       if (texto === null) throw new Error(`${ultimo.message} Modelos probados: ${probados.join(", ")}.`);
       salida.innerHTML = aHTML(texto) + `<p class="nota">Redactado por ${modelo} a partir de los resultados de XGBoost, SHAP y DiCE.</p>`;

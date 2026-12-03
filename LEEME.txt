@@ -35,4 +35,6 @@ ESTRUCTURA
   codigo/figuras_resultados.py       figuras de la sección de resultados del artículo
   web/index.html                     interfaz con los 7 módulos (C1 a C7); predice y explica con SHAP en el navegador
   web/asistente_gemini.js            conexión con la API de Gemini (explicación en lenguaje simple)
+  web/plantilla_sesiones.csv         plantilla de la Capa 2 (columnas que debe exportar una MYPE)
+  web/ejemplo_sesiones.csv           ejemplo para probar la carga en C1 (sesiones de prueba de UCI)
   web/datos.json                     modelos XGBoost exportados, KPIs, contrafactuales y métricas

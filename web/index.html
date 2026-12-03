@@ -64,8 +64,8 @@ tr.mejor td { background: var(--accent-soft) }
 label.campo { display: grid; gap: 3px; font-size: 12px; color: var(--muted) }
 input, select { font: 13px var(--f-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; min-width: 0 }
 .botones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
-button.b { font: 600 13px var(--f-body); border: 1px solid var(--accent); background: var(--accent); color: var(--panel); border-radius: 7px; padding: 7px 13px; cursor: pointer }
-button.b.sec { background: none; color: var(--accent) }
+button.b, a.b { display: inline-block; text-decoration: none; font: 600 13px var(--f-body); border: 1px solid var(--accent); background: var(--accent); color: var(--panel); border-radius: 7px; padding: 7px 13px; cursor: pointer }
+button.b.sec, a.b.sec { background: none; color: var(--accent) }
 .grafico { position: relative; height: 280px } .grafico.bajo { height: 220px }
 .prob { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap }
 .prob .v { font: 800 40px var(--f-disp); font-variant-numeric: tabular-nums }
@@ -107,6 +107,9 @@ footer.pie { padding-block: 10px 24px; color: var(--muted); font-size: 12px; bor
       <h2>Capa 2: cargar sesiones de una tienda (CSV)</h2>
       <div class="drop" id="drop"><p>Arrastra un CSV con las columnas de sesión (formato UCI Online Shoppers) o elige el archivo.</p>
         <div class="botones" style="justify-content:center"><input type="file" id="archivo" accept=".csv,text/csv" style="max-width:300px"><button class="b sec" id="usar-ejemplo">Usar 200 sesiones de ejemplo</button></div></div>
+      <div class="botones" style="margin-top:10px"><a class="b sec" href="plantilla_sesiones.csv" download>Descargar plantilla CSV</a><a class="b sec" href="ejemplo_sesiones.csv" download>Descargar CSV de ejemplo</a></div>
+      <p class="nota" style="margin-top:6px">La plantilla trae las 17 columnas que debe exportar la MYPE (Revenue es opcional y sirve para comparar con la compra real). El ejemplo tiene 204 sesiones de prueba del conjunto UCI, no de una MYPE limeña, e incluye 4 filas con errores a propósito (2 duplicadas, 1 con faltante y 1 fuera de rango) para ver cómo las descarta la validación.</p>
+      <details style="margin-top:8px"><summary class="nota" style="cursor:pointer">Qué significa cada columna</summary><div class="desplazable" style="margin-top:8px" id="c1-diccionario"></div></details>
       <div id="c1-validacion" style="margin-top:12px"></div>
     </div>
   </section>
@@ -287,6 +290,17 @@ function c1() {
   drop.addEventListener("dragleave", () => drop.classList.remove("sobre"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("sobre"); if (e.dataTransfer.files[0]) leerArchivo(e.dataTransfer.files[0]); });
   $("#archivo").addEventListener("change", (e) => e.target.files[0] && leerArchivo(e.target.files[0]));
+  $("#c1-diccionario").innerHTML = tabla(["Columna", "Qué mide"], [
+    ["Administrative, Informational, ProductRelated", "Páginas visitadas de cuenta, informativas y de producto en la sesión"],
+    ["…_Duration", "Segundos pasados en cada tipo de página"],
+    ["BounceRates, ExitRates", "Tasa de rebote y de salida de las páginas vistas (0 a 1)"],
+    ["PageValues", "Valor medio de las páginas vistas antes de una compra (Google Analytics)"],
+    ["SpecialDay", "Cercanía a una fecha especial, de 0 (lejos) a 1 (el día)"],
+    ["Month", "Mes de la sesión (Feb, Mar, May, June, Jul, Aug, Sep, Oct, Nov, Dec)"],
+    ["OperatingSystems, Browser, Region, TrafficType", "Códigos del sistema operativo, navegador, región y fuente de tráfico"],
+    ["VisitorType", "Returning_Visitor, New_Visitor u Other"],
+    ["Weekend", "TRUE si la sesión fue en fin de semana"],
+    ["Revenue (opcional)", "TRUE si la sesión terminó en compra"]].map(([a, b]) => [`<span class="mono">${esc(a)}</span>`, esc(b)]));
   $("#usar-ejemplo").onclick = () => validarFilas(D.sesiones.ejemplos.map((r) => ({ ...r })), "200 sesiones de prueba (ejemplo)");
   validarFilas(D.sesiones.ejemplos.map((r) => ({ ...r })), "200 sesiones de prueba (ejemplo)");
 }
@@ -306,6 +320,7 @@ function leerArchivo(file) {
 }
 function validarFilas(filas, nombre) {
   const S = D.sesiones, req = [...S.log, ...S.lin, ...S.cats.map((c) => c.col)];
+  if (!filas.length) { $("#c1-validacion").innerHTML = `<p><span class="chip bad">${esc(nombre)}</span> El archivo no tiene filas. Llena la plantilla con al menos una sesión (una fila por sesión).</p>`; return; }
   const cols = Object.keys(filas[0] || {}), faltan = req.filter((c) => !cols.includes(c));
   if (faltan.length) { $("#c1-validacion").innerHTML = `<p><span class="chip bad">Faltan columnas</span> ${esc(faltan.join(", "))}. El archivo debe tener las columnas del formato UCI.</p>`; return; }
   const vistos = new Set(); let dup = 0, falt = 0, rango = 0; const validas = [];
@@ -315,6 +330,7 @@ function validarFilas(filas, nombre) {
     if ([...S.log, "BounceRates", "ExitRates"].some((c) => +r[c] < 0 || Number.isNaN(+r[c])) || +r.BounceRates > 1 || +r.ExitRates > 1) { rango++; continue; }
     validas.push(r);
   }
+  if (!validas.length) { $("#c1-validacion").innerHTML = `<p><span class="chip bad">${esc(nombre)}</span> ${ent(filas.length)} filas leídas y ninguna válida (${dup} duplicadas, ${falt} con faltantes, ${rango} fuera de rango).</p>`; return; }
   const p = validas.map((r) => MS.prob(vectorSesion(S, r))), u = S.umbral, pos = p.filter((v) => v >= u).length;
   const tieneY = cols.includes("Revenue"); const real = tieneY ? validas.filter((r) => String(r.Revenue) === "1" || String(r.Revenue).toLowerCase() === "true").length : null;
   const orden = validas.map((r, i) => [r, p[i]]).sort((a, b) => b[1] - a[1]).slice(0, 12);

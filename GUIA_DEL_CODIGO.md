@@ -49,7 +49,7 @@ Dibuja las figuras 10 a 13 del artículo a partir de los JSON de resultados.
 
 ### `index.html` (una pestaña por componente)
 * **`crearArboles`** recorre los árboles de XGBoost para dar la probabilidad (`prob`) y calcula TreeSHAP exacto (`shap`) en JavaScript. La suma de las contribuciones da el log-odds (exactitud aditiva).
-* **C1.** `validarFilas` revisa el CSV que sube la MYPE (columnas, duplicados, faltantes y rangos) y puntúa cada sesión con el modelo.
+* **C1.** `validarFilas` revisa el CSV que sube la MYPE (columnas, duplicados, faltantes y rangos) y puntúa cada sesión con el modelo. Desde C1 se descargan `plantilla_sesiones.csv` (las 17 columnas vacías, para la Capa 2) y `ejemplo_sesiones.csv` (204 sesiones de prueba de UCI con 4 filas erróneas a propósito para ver la validación).
 * **C2.** Muestra el informe de limpieza que viene de Python.
 * **C3.** Muestra los KPIs del vendedor contra la mediana de su grupo, la trayectoria del índice y su posición.
 * **C4.** Contiene el formulario de una sesión y la probabilidad en vivo, la predicción del vendedor y la tabla comparativa de modelos.

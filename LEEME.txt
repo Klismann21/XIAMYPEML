@@ -8,7 +8,7 @@ TECNOLOGÍAS DE IA USADAS
 USO RÁPIDO (sin instalar nada)
   Abrir el sistema publicado en https://klismann21.github.io/XIAMYPEML/  o, sin internet, abrir
   web/index.html con doble clic (Bootstrap, Chart.js y los datos van incluidos en la carpeta web).
-  Para la explicación con IA, pegar una clave de API de Gemini en la pestaña C7 (se crea gratis en
+  Para la explicación con IA, pegar una clave de API de Gemini en el paso «Asesor con IA» (vista Mi negocio) o en C7 (Vista técnica) (se crea gratis en
   https://aistudio.google.com/apikey). La clave se guarda solo en el navegador.
 
 REENTRENAR LOS MODELOS (opcional)
@@ -32,7 +32,7 @@ ESTRUCTURA
   codigo/escenario2_mypes_olist.py   C1 a C6 con vendedores (experimento V1)
   codigo/exportar_web.py             pasa modelos y resultados a web/datos.json
   codigo/figuras_resultados.py       figuras de la sección de resultados del artículo
-  web/index.html                     interfaz con los 7 módulos (C1 a C7); predice y explica con SHAP en el navegador
+  web/index.html                     interfaz con dos vistas (Mi negocio en 6 pasos y Vista técnica con C1 a C7) y un panel de explicación a la derecha; predice y explica con SHAP en el navegador
   web/asistente_gemini.js            conexión con la API de Gemini (explicación en lenguaje simple)
   web/plantilla_sesiones.csv         plantilla de la Capa 2 (columnas que debe exportar una MYPE)
   web/ejemplo_sesiones.csv           ejemplo para probar la carga en C1 (sesiones de prueba de UCI)
